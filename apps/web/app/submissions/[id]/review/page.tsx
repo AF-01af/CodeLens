@@ -45,9 +45,9 @@ export default async function ReviewPage({
   }
 
   return (
-    <main className="space-y-4">
+    <main className="workspace-content space-y-6">
       <div>
-        <a href="/" className="text-sm text-blue-700 underline">
+        <a href="/" className="text-sm text-indigo-700 underline">
           Dashboard
         </a>
         <h1 className="mt-2 text-2xl font-bold">Review submission</h1>
@@ -60,13 +60,13 @@ export default async function ReviewPage({
           {loadError}
         </p>
       ) : (
-        <div className="space-y-5">
-          <section className="space-y-2">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <section className="panel min-w-0 space-y-3">
             <h2 className="font-semibold">Anonymous code submission</h2>
             <CodeViewer code={code ?? ""} label="Anonymous submitted code" />
             {initialReview?.status === "DRAFT" && <AiHintPanel submissionId={id} />}
           </section>
-          <section className="space-y-2">
+          <section className="panel min-w-0 space-y-3">
             <h2 className="font-semibold">Your review</h2>
             {initialReview ? (
               <ReviewForm initialReview={initialReview} />

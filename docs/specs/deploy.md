@@ -5,7 +5,14 @@ type: infrastructure
 
 Shipping is a merge, not a ritual performed by someone who remembers the steps.
 
-## Behavior
+## Production prerequisites
+
+- Set `DATABASE_URL` for the production PostgreSQL database and apply the existing migrations with `pnpm db:migrate` before serving requests.
+- Set a strong random `AUTH_SECRET` shared by all web replicas. Serve the app over HTTPS for the secure session cookie. Keep developer identity disabled and reserve demo seeding for local databases. The sign-in page displays demo credentials only in development.
+- Configure `GEMINI_API_KEY` only when offering optional AI hints.
+- The repository’s CI checks the production build. The GHCR image workflow, Azure revision provisioning, and traffic promotion described below still need deployment setup.
+
+## Target behavior
 
 - CI builds the web app's image (the **only** place images are built) and
   pushes to GHCR. Contributor laptops never need docker.

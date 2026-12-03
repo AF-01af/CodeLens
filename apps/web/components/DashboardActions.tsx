@@ -1,5 +1,6 @@
 "use client";
 
+import { SubmissionEditor } from "./SubmissionEditor";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -53,7 +54,7 @@ export function IdentitySwitcher({ userId }: { userId: string }) {
   );
 }
 
-export function CreateAssignmentForm() {
+export function CreateAssignmentForm({ courses }: { courses: { id: string; name: string }[] }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,15 +62,22 @@ export function CreateAssignmentForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
-    setBusy(true);
     setMessage("");
     const form = new FormData(formElement);
-    const dueDate = new Date(String(form.get("dueDate")));
+    const localDeadline = String(form.get("dueDate"));
+    const dueDate = new Date(localDeadline);
+    const normalized = new Date(dueDate.getTime() - dueDate.getTimezoneOffset() * 60_000);
+    if (!Number.isFinite(dueDate.getTime()) || normalized.toISOString().slice(0, 16) !== localDeadline) {
+      setMessage("Choose a valid submission time in your device’s time zone.");
+      return;
+    }
+    setBusy(true);
     try {
       const response = await fetch("/api/assignments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          courseId: form.get("courseId"),
           title: form.get("title"),
           description: form.get("description"),
           dueDate: dueDate.toISOString(),
@@ -91,12 +99,18 @@ export function CreateAssignmentForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-lg border border-neutral-200 p-4">
-      <h2 className="font-semibold">Create an assignment</h2>
+    <form onSubmit={submit} className="panel grid gap-3">
+      <h2 className="text-lg font-semibold">New assignment</h2>
+      <label className="grid gap-1 text-sm">Course
+        <select required name="courseId" className="rounded border border-neutral-300 bg-white px-3 py-2">
+          {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+        </select>
+      </label>
       <label className="grid gap-1 text-sm">Title<input required name="title" maxLength={200} className="rounded border border-neutral-300 px-3 py-2" /></label>
       <label className="grid gap-1 text-sm">Instructions<textarea required name="description" rows={3} className="rounded border border-neutral-300 px-3 py-2" /></label>
-      <label className="grid gap-1 text-sm">Due date<input required name="dueDate" type="datetime-local" className="rounded border border-neutral-300 px-3 py-2" /></label>
-      <button disabled={busy} className="w-fit rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{busy ? "Creating…" : "Create assignment"}</button>
+      <label className="grid gap-1 text-sm">Submission deadline (device time)<input required name="dueDate" type="datetime-local" className="rounded border border-neutral-300 px-3 py-2" /></label>
+      <p className="text-sm text-slate-600">Peer reviews close 72 hours after the submission deadline.</p>
+      <button disabled={busy} className="w-fit rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{busy ? "Creating…" : "Create assignment"}</button>
       {message && <p aria-live="polite" className="text-sm text-neutral-700">{message}</p>}
     </form>
   );
@@ -112,6 +126,7 @@ export function SubmissionForm({
   overdue: boolean;
 }) {
   const router = useRouter();
+  const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [deadlinePassed, setDeadlinePassed] = useState(initiallyOverdue);
@@ -140,15 +155,17 @@ export function SubmissionForm({
       setMessage("This assignment is overdue. Submissions are closed.");
       return;
     }
-    const formElement = event.currentTarget;
+    if (!code.length || code.length > 200_000) {
+      setMessage("Enter between 1 and 200,000 characters of source code.");
+      return;
+    }
     setBusy(true);
     setMessage("");
-    const form = new FormData(formElement);
     try {
       const response = await fetch(`/api/assignments/${assignmentId}/submissions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: form.get("code") }),
+        body: JSON.stringify({ code }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
@@ -160,7 +177,7 @@ export function SubmissionForm({
         setMessage(errorMessage(payload, "Could not submit your code."));
         return;
       }
-      formElement.reset();
+      setCode("");
       setMessage("Code submitted.");
       router.refresh();
     } catch {
@@ -172,8 +189,8 @@ export function SubmissionForm({
 
   return (
     <form onSubmit={submit} className="mt-4 grid gap-3 rounded-lg bg-neutral-50 p-4">
-      <label className="grid gap-1 text-sm font-medium">Paste your code<textarea required name="code" maxLength={200000} rows={8} readOnly={deadlinePassed} className="rounded border border-neutral-300 bg-white p-3 font-mono text-sm read-only:bg-neutral-100" /></label>
-      <button disabled={busy || deadlinePassed} className="w-fit rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{deadlinePassed ? "Submission closed" : busy ? "Submitting…" : "Submit code"}</button>
+      <SubmissionEditor code={code} onChange={setCode} readOnly={busy || deadlinePassed} />
+      <button disabled={busy || deadlinePassed} className="w-fit rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{deadlinePassed ? "Submission closed" : busy ? "Submitting…" : "Submit code"}</button>
       {deadlinePassed && <p role="status" className="text-sm font-medium text-red-700">This assignment is overdue. Submissions are closed.</p>}
       {message && !deadlinePassed && <p aria-live="polite" className="text-sm text-neutral-700">{message}</p>}
     </form>
@@ -204,7 +221,7 @@ export function StartReviewButton({ submissionId }: { submissionId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={start} disabled={busy} className="rounded bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50">
+      <button type="button" onClick={start} disabled={busy} className="rounded bg-indigo-700 px-4 py-2 text-sm text-white disabled:opacity-50">
         {busy ? "Opening…" : "Review this submission"}
       </button>
       {message && <p role="alert" className="text-sm text-red-700">{message}</p>}

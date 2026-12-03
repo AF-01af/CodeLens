@@ -45,6 +45,13 @@ export const CreateReview = z.object({
 });
 export type CreateReviewInput = z.infer<typeof CreateReview>;
 
+export const RequestReviewHint = z.object({
+  question: z.string().trim().max(500).default(""),
+  mode: z.enum(["hint", "question"]).default("hint"),
+}).refine((input) => input.mode !== "question" || input.question.length > 0, {
+  message: "Enter a question about the code.", path: ["question"],
+});
+
 export const PatchReview = z
   .object({
     content: z.string().trim().min(1).max(20_000).optional(),

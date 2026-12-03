@@ -10,6 +10,7 @@ Today:
 
 - Professors create assignments; students submit code once per assignment, before the due date ([spec](docs/specs/review/peer-review-api.md))
 - Students review a classmate's submission; the author sees the review without the reviewer's name ([spec](docs/specs/review/peer-review-api.md))
+- Reviewers can ask the optional AI assistant about syntax or request a hint while writing a draft ([spec](docs/specs/review/ai-hints.md)). Classroom setup works with the supplied team key through the generate station; an optional separate code key selects the code station. Credentials stay on the server.
 
 Planned (not built yet): inline comments on code, rubrics, automatic anonymous reviewer pairing, AI shadow reviews run by the background worker, human vs AI comparison, reviewer profiles, professor grading.
 
@@ -77,12 +78,12 @@ pnpm dev                 # web + worker + local Postgres + Azurite
 In a second terminal, with `pnpm dev` still running:
 
 ```bash
-pnpm db:seed             # demo professor and course plus two student records
+pnpm db:seed             # demo logins, course, three assignments, sample submissions
 ```
 
 Check it worked: open `http://localhost:3000/api/health`. It should return `{"status":"ok","db":"ok"}`.
 
-The app is at `http://localhost:3000`. Sign in with the local demo professor account (`prof` / `123`) or register as a student. The course API supports creating courses, joining with a code, and rotating a course code. The selected session is stored in an HTTP-only cookie. The [API spec](docs/specs/review/peer-review-api.md#verify) has a full curl walkthrough.
+The app is at `http://localhost:3000`. Sign in with `prof`, `student-a`, or `student-b` (password `123` for all three), or register as a student. Both demo students are enrolled in Demo Course. Open **Array statistics — review practice** to review the other student’s sample code and try the AI assistant. **Word frequency — submission practice** starts empty for testing the editor; **Input validation — overdue example** demonstrates closed submissions. Rerunning the seed refreshes demo credentials and assignment deadlines while preserving submissions, reviews, and grades. The course API supports creating courses, joining with a code, and rotating a course code. The selected session is stored in an HTTP-only cookie. The [API spec](docs/specs/review/peer-review-api.md#verify) has a full curl walkthrough.
 
 If the database gets into a bad state: stop `pnpm dev`, run `pnpm db:reset`, start `pnpm dev` again, then re-seed.
 

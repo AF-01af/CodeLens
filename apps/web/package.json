@@ -11,6 +11,11 @@
     "clean": "rm -rf .next"
   },
   "dependencies": {
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/lang-java": "^6.0.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/state": "^6.7.6",
+    "codemirror": "^6.0.2",
     "next": "15.5.21",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

@@ -20,9 +20,9 @@ Every handler follows the server entry ritual in [web.md](../web.md): identity f
 | Method | Path | Who | Success |
 |---|---|---|---|
 | GET | `/api/me` | anyone with a user row | 200 current user |
-| GET | `/api/assignments` | student: all assignments; professor: their own | 200 list, by due date |
+| GET | `/api/assignments` | student: assignments in enrolled courses; professor: their own | 200 list, by due date |
 | POST | `/api/assignments` | professor | 201 assignment owned by the caller |
-| GET | `/api/assignments/{id}` | student: any; professor: their own | 200 |
+| GET | `/api/assignments/{id}` | student: assignments in enrolled courses; professor: their own | 200 |
 | POST | `/api/assignments/{id}/submissions` | student | 201 submission |
 | GET | `/api/assignments/{id}/submissions` | professor who owns it: all; student: only their own | 200 list |
 | GET | `/api/assignments/{id}/review-candidates` | student who submitted to the assignment | 200 eligible anonymous submission ids |
@@ -35,7 +35,7 @@ Every handler follows the server entry ritual in [web.md](../web.md): identity f
 
 Request bodies:
 
-- Assignment: `{ "title": string, "description": string, "dueDate": ISO date }`
+- Assignment: `{ "courseId": string, "title": string, "description": string, "dueDate": ISO date, "reviewDueDate"?: ISO date }`. The professor must own the course. If omitted, the review deadline is 72 hours after the submission deadline.
 - Submission: `{ "code": string }`
 - Review: `{ "content": string, "status": "DRAFT" | "SUBMITTED" }` (status defaults to `SUBMITTED`)
 - Review patch: at least one of `{ "content": string, "status": "DRAFT" | "SUBMITTED" }`
@@ -45,14 +45,14 @@ Rules:
 - The current identity must match a user row; otherwise 401 `UNAUTHENTICATED`.
 - Wrong role for the action (student creating an assignment, professor submitting or reviewing) is 403 `FORBIDDEN_ROLE`.
 - A student reviewing their own submission is 403 `SELF_REVIEW_NOT_ALLOWED`.
-- Review candidates disclose only submission id and submission time. A student must have their own submission for that assignment to list or start peer reviews; no enrollment model exists yet, so participation is defined by a submission. The assignment must be visible under the assignment visibility policy and its due date is also the peer-review deadline. After the due date, the candidate list is empty and start/create/update calls return 409 `ASSIGNMENT_CLOSED` for draft reviews.
+- Review candidates disclose only submission id and submission time. A student must have their own submission for that assignment to list or start peer reviews. The assignment must be visible under the assignment visibility policy. At or after its review deadline, the candidate list is empty and start/create/update calls return 409 `ASSIGNMENT_CLOSED` for draft reviews.
 - A submission accepts at most three reviewers. Full submissions are omitted from candidates; `startReview` and `createReview` return 409 `REVIEW_LIMIT_REACHED` if capacity is exhausted.
 - Starting a review creates an empty draft and pairing; only then can that reviewer read the code. Concurrent starts for the same student/submission serialize on the submission row and return the same draft. A submitted review remains locked and returns 409 `REVIEW_ALREADY_SUBMITTED`.
 - A second submission by the same student for the same assignment is 409 `DUPLICATE_SUBMISSION`. A database unique index backs this check.
 - A second direct review of the same submission by the same student is 409 `DUPLICATE_REVIEW`. A database unique index backs this check; concurrent starts are idempotent and return the created draft instead of exposing a unique-index conflict.
 - Each submission has at most three reviewer pairings. Pair claims lock the submission row before checking capacity, so concurrent claims cannot overbook it.
 - A reviewer updates their own draft with `PATCH /api/reviews/{id}`. The patch may change content, leave the status as `DRAFT`, or transition it to `SUBMITTED`; submitted reviews cannot be changed or returned to draft. Other users cannot patch the review.
-- Submitting after `dueDate` is 409 `ASSIGNMENT_CLOSED`.
+- Submitting at or after `dueDate` is 409 `ASSIGNMENT_CLOSED`.
 - Unknown ids, and resources the caller is not allowed to see, are 404 `NOT_FOUND`, never 403.
 - Invalid bodies are 400 `VALIDATION_ERROR`; malformed JSON is 400 `INVALID_JSON`.
 - Writing a review creates the `ReviewPairing` and the `Review` in one transaction.
@@ -122,7 +122,25 @@ Rules:
 
 ## Browser workflow
 
-The home page is the local demo dashboard. It lets a professor switch among the seeded demo identities, create assignments, and inspect submissions and submitted reviews. Students can submit code, start a review from the anonymous candidate list, and read anonymous feedback on their own submission. Starting a review creates the pairing and an empty draft before the source is displayed; the reviewer can then save or submit through the existing review form. The identity selector is a development convenience and is disabled in production unless `ALLOW_DEV_IDENTITY` is explicitly set.
+- The professor selects an owned course when creating an assignment. The form interprets the submission deadline in the browser’s local time zone and sends an ISO timestamp. A local time that falls in a daylight-saving gap is rejected with a field message.
+- The dashboard shows submission and peer review deadlines separately. Dates render in UTC on the server and use the viewer’s device time zone after hydration. Deadline checks use the original timestamps.
+- At the review deadline, the dashboard closes the candidate list even if it was loaded earlier. The API enforces the same deadline independently.
+
+The dashboard lets a signed-in professor create assignments and inspect submissions and submitted reviews. Students can submit code, start a review from the anonymous candidate list, and read anonymous feedback on their own submission. Starting a review creates the pairing and an empty draft before the source is displayed; the reviewer can then save or submit through the existing review form.
+
+## Local demo data
+
+`pnpm db:seed` provisions the demo professor (`prof`) and students (`student-a`,
+`student-b`), all with password `123` stored as salted hashes. Both students are
+enrolled in Demo Course. Three stable assignments demonstrate reviewing sample
+submissions, submitting new code, and closed overdue submissions. Each student
+has one sample submission in the review-practice assignment and can start a review
+of the other's code and use the AI assistant while the review remains a draft.
+The seed creates no reviews, so starting and submitting one exercises the normal
+workflow. Rerunning updates demo passwords and sample deadlines without deleting
+or resetting any submission, review, or grade. The seed runs transactionally and
+rejects production mode. `tests/integration/demo-seed.test.ts` verifies demo logins,
+review eligibility, AI code access, overdue rejection, and rerun preservation.
 
 ## Examples
 
@@ -136,8 +154,8 @@ The home page is the local demo dashboard. It lets a professor switch among the 
 | `student-b` reviews `student-a`'s submission | 201; `student-b` can now GET the submission |
 | `student-b` has no submission in the assignment | candidate list is empty; direct start/create returns 404 `NOT_FOUND` |
 | Three students already review the same submission | candidate omitted; another start/create returns 409 `REVIEW_LIMIT_REACHED` |
-| Review is started after the assignment due date | candidate list is empty; start/create returns 409 `ASSIGNMENT_CLOSED` |
-| A draft is updated after the assignment due date | 409 `ASSIGNMENT_CLOSED`; the draft is unchanged |
+| Review is started at or after the peer review deadline | candidate list is empty; start/create returns 409 `ASSIGNMENT_CLOSED` |
+| A draft is updated at or after the peer review deadline | 409 `ASSIGNMENT_CLOSED`; the draft is unchanged |
 | Two start requests for the same reviewer/submission arrive together | both return the same draft; one pairing and one review exist |
 | `student-b` PATCHes their draft review | 200 with updated content; setting `status` to `SUBMITTED` records its submission time |
 | `student-a` lists reviews on their submission | `reviewerId: null` on each |
@@ -159,9 +177,9 @@ Manual walkthrough against the local database. Start `pnpm dev`, run `pnpm db:se
 BASE=http://localhost:3000/api
 JSON='Content-Type: application/json'
 
-# Professor (demo-user is the default identity) creates an assignment
-ASSIGNMENT=$(curl -s -X POST "$BASE/assignments" -H "$JSON" \
-  -d '{"title":"Linked List","description":"Implement a singly linked list.","dueDate":"2099-10-15T23:59:00Z"}')
+# The seeded professor creates an assignment in the demo course
+ASSIGNMENT=$(curl -s -X POST "$BASE/assignments" -H "$JSON" -H 'x-user-id: demo-user' \
+  -d '{"courseId":"demo-course","title":"Linked List","description":"Implement a singly linked list.","dueDate":"2099-10-15T23:59:00Z"}')
 echo "$ASSIGNMENT"
 ASSIGNMENT_ID=$(echo "$ASSIGNMENT" | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
 
@@ -186,19 +204,19 @@ curl -s -X POST "$BASE/submissions/$SUBMISSION_ID/reviews" -H "$JSON" \
 curl -s "$BASE/submissions/$SUBMISSION_ID/reviews" -H 'x-user-id: student-a'; echo
 
 # The professor reads the same reviews: reviewerId is student-b
-curl -s "$BASE/submissions/$SUBMISSION_ID/reviews"; echo
+curl -s "$BASE/submissions/$SUBMISSION_ID/reviews" -H 'x-user-id: demo-user'; echo
 
 # Student A tries to create an assignment: expect 403 FORBIDDEN_ROLE
 curl -s -X POST "$BASE/assignments" -H "$JSON" -H 'x-user-id: student-a' \
-  -d '{"title":"x","description":"y","dueDate":"2099-01-01T00:00:00Z"}'; echo
+  -d '{"courseId":"demo-course","title":"x","description":"y","dueDate":"2099-01-01T00:00:00Z"}'; echo
 ```
 
-Re-running the walkthrough creates a new assignment each time, so the duplicate checks don't get in the way. To start from empty, run `pnpm db:reset`, restart `pnpm dev`, then `pnpm db:seed`.
+Re-running the walkthrough creates a new assignment each time, so the duplicate checks don't get in the way.
 
 ## Constraints & decisions
 - **Identity comes from the auth seam, not the body.** Bodies never carry `professorId`, `studentId` or `reviewerId`; the dev stub supplies identity until real auth replaces it ([ADR-0003](../../adr/0003-dev-identity-stub.md), [auth.md](../auth.md)).
 - **No user creation endpoint.** Users come from the seed script for now; the auth spec says first sign-in creates the user.
-- **No courses.** Students can see every assignment. Course scoping comes with a courses spec.
+- **Course visibility.** Students see assignments in their enrolled courses. Professors create and inspect assignments in the courses they own.
 - **Reviewers pick eligible submissions themselves.** There is no automatic pairing algorithm yet. A reviewer must have submitted to the assignment, the deadline must be open, and the target must have fewer than three reviewers; the candidate endpoint applies the same rules.
 - **Assignment participation uses submissions.** There is no course/enrollment model yet. Assignment visibility remains broad for students, while review eligibility requires the reviewer to have their own submission in that assignment.
 - **Roles and review status are stored as text**, matching the reviewed `0001_init` migration. Zod enforces the allowed values at the edge.

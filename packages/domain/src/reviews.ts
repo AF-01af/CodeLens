@@ -175,6 +175,7 @@ export async function getReviewHintCode(userId: string, submissionId: string) {
     include: { review: { select: { status: true } } },
   });
   if (!pairing?.review || pairing.review.status !== "DRAFT") throw notFound("Review");
+  await findVisibleAssignment(viewer, submission.assignmentId);
   if (submission.assignment.reviewDueDate.getTime() <= Date.now()) {
     throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline for this assignment has passed");
   }

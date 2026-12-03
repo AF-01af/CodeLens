@@ -152,6 +152,22 @@ describe("submissions", () => {
 });
 
 describe("reviews", () => {
+  it("exposes hint code only to the student with an active draft", async () => {
+    const assignment = await newAssignment();
+    const submission = await d.createSubmission(A, assignment.id, { code: "example" });
+    await d.createSubmission(B, assignment.id, { code: "reviewer's submission" });
+    const draft = await d.startReview(B, submission.id);
+
+    await expectError(d.getReviewHintCode(A, submission.id), 404, "NOT_FOUND");
+    expect(await d.getReviewHintCode(B, submission.id)).toEqual({
+      code: "example",
+      assignmentTitle: assignment.title,
+    });
+
+    await d.updateReview(B, draft.id, { content: "Check empty inputs.", status: "SUBMITTED" });
+    await expectError(d.getReviewHintCode(B, submission.id), 404, "NOT_FOUND");
+  });
+
   it("simultaneous review starts for the same student return one draft", async () => {
     const a = await newAssignment();
     const s = await d.createSubmission(A, a.id, { code: "class LinkedList {}" });
@@ -512,4 +528,30 @@ describe("review deadline", () => {
     expect(ids).toEqual(expect.arrayContaining([c.id, dd.id]));
   });
 });
+});
+
+describe("AI assistant access", () => {
+  it("only exposes code to an enrolled reviewer with an open draft", async () => {
+    const assignment = await newAssignment();
+    const submission = await d.createSubmission(A, assignment.id, { code: "const secretCode = 1;" });
+    await d.createSubmission(B, assignment.id, { code: "const other = 2;" });
+    await expectError(d.getReviewHintCode(B, submission.id), 404, "NOT_FOUND");
+    const draft = await d.startReview(B, submission.id);
+    expect(await d.getReviewHintCode(B, submission.id)).toMatchObject({ code: "const secretCode = 1;" });
+    await expectError(d.getReviewHintCode(A, submission.id), 404, "NOT_FOUND");
+    await expectError(d.getReviewHintCode(C, submission.id), 404, "NOT_FOUND");
+    await expectError(d.getReviewHintCode(PROF, submission.id), 403, "FORBIDDEN_ROLE");
+    await d.updateReview(B, draft.id, { content: "Consider empty input", status: "SUBMITTED" });
+    await expectError(d.getReviewHintCode(B, submission.id), 404, "NOT_FOUND");
+  });
+
+  it("blocks AI assistance after the review deadline", async () => {
+    const assignment = await newAssignment();
+    const submission = await d.createSubmission(A, assignment.id, { code: "example" });
+    await d.createSubmission(B, assignment.id, { code: "reviewer code" });
+    await d.startReview(B, submission.id);
+    const { prisma } = await import("@project/db");
+    await prisma.assignment.update({ where: { id: assignment.id }, data: { reviewDueDate: new Date(Date.now() - 1000) } });
+    await expectError(d.getReviewHintCode(B, submission.id), 409, "ASSIGNMENT_CLOSED");
+  });
 });

@@ -47,19 +47,26 @@ export default async function Home() {
   }));
 
   return (
-    <main className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-5 border-b border-neutral-200 pb-6">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-blue-700">Peer code review</p>
-          <h1 className="mt-1 text-3xl font-bold">CodeLens</h1>
-          <p className="mt-2 text-sm text-neutral-600">Signed in as {viewer.name} · {viewer.role.toLowerCase()}</p>
+    <main className="workspace">
+      <header className="workspace-nav">
+        <a href="/" className="brand"><span aria-hidden="true">&lt;/&gt;</span> CodeLens</a>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span className="text-sm text-slate-600">{viewer.name} · {professor ? "Professor" : "Student"}</span>
+          <LogoutButton />
         </div>
-        <LogoutButton />
       </header>
 
-      {professor && <CreateAssignmentForm />}
-      <CourseManager courses={courses} professor={professor} />
-      <AssignmentBrowser assignments={content} professor={professor} initialNow={Date.now()} />
+      <div className="workspace-content">
+        <div className="workspace-heading">
+          <h1>Course workspace</h1>
+          <p>{professor ? "Manage courses, assignments, and peer feedback." : "Find assignments, submit code, and review your classmates’ work."}</p>
+        </div>
+        <div className="workspace-tools">
+          <CourseManager courses={courses} professor={professor} />
+          {professor && courses.length > 0 && <CreateAssignmentForm courses={courses} />}
+        </div>
+        <AssignmentBrowser assignments={content} professor={professor} initialNow={Date.now()} />
+      </div>
     </main>
   );
 }

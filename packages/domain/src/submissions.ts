@@ -48,7 +48,7 @@ export async function createSubmission(
   requireRole(viewer, "STUDENT");
   const assignment = await findVisibleAssignment(viewer, assignmentId);
 
-  if (assignment.dueDate.getTime() < Date.now()) {
+  if (assignment.dueDate.getTime() <= Date.now()) {
     throw new DomainError(409, "ASSIGNMENT_CLOSED", "This assignment is past its due date");
   }
   const existing = await prisma.submission.findUnique({

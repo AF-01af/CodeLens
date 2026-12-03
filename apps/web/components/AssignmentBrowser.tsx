@@ -26,11 +26,6 @@ type AssignmentData = {
   myReviews: Awaited<ReturnType<typeof listMyReviews>>;
 };
 
-function dueDateLabel(dueDate: string, overdue: boolean) {
-  const formatted = new Date(dueDate).toLocaleString();
-  return overdue ? `Overdue · Due ${formatted}` : `Due ${formatted}`;
-}
-
 export function AssignmentBrowser({
   assignments,
   professor,
@@ -44,18 +39,27 @@ export function AssignmentBrowser({
     assignments[0]?.assignment.id ?? null,
   );
   const [now, setNow] = useState(initialNow);
+  const [timeZone, setTimeZone] = useState("UTC");
 
   useEffect(() => {
+    setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const selected = assignments.find(({ assignment }) => assignment.id === selectedId);
+  const selected = assignments.find(({ assignment }) => assignment.id === selectedId) ?? assignments[0];
   const overdue = (dueDate: string) => new Date(dueDate).getTime() <= now;
+  const dateFormat = new Intl.DateTimeFormat("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone,
+  });
+  const deadlineFormat = new Intl.DateTimeFormat("en-US", {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "numeric", timeZoneName: "short", timeZone,
+  });
 
   return (
-    <section className="grid gap-5 md:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="h-fit rounded-lg border border-neutral-200 bg-white p-4 md:sticky md:top-4">
+    <section className="assignment-layout">
+      <aside className="panel h-fit md:sticky md:top-4">
         <h2 className="text-lg font-semibold">
           {professor ? "Your assignments" : "Course assignments"}
         </h2>
@@ -67,23 +71,24 @@ export function AssignmentBrowser({
         {assignments.length === 0 ? (
           <p className="mt-4 rounded bg-neutral-50 p-3 text-sm text-neutral-600">
             {professor
-              ? "No assignments yet. Create one above to get started."
+              ? "Create an assignment to start collecting submissions."
               : "There are no assignments yet. Check back after your professor posts one."}
           </p>
         ) : (
           <ul className="mt-4 space-y-2">
             {assignments.map(({ assignment }) => {
-              const isSelected = selectedId === assignment.id;
-              const isOverdue = overdue(assignment.dueDate);
+              const isSelected = selected?.assignment.id === assignment.id;
+              const submissionClosed = overdue(assignment.dueDate);
+              const reviewClosed = overdue(assignment.reviewDueDate);
               return (
                 <li key={assignment.id}>
                   <button
                     type="button"
-                    aria-expanded={isSelected}
-                    onClick={() => setSelectedId(isSelected ? null : assignment.id)}
-                    className={`w-full rounded-md border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedId(assignment.id)}
+                    className={`w-full rounded-md border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 ${
                       isSelected
-                        ? "border-blue-700 bg-blue-50"
+                        ? "border-indigo-500 bg-indigo-50"
                         : "border-neutral-200 hover:bg-neutral-50"
                     }`}
                   >
@@ -91,8 +96,8 @@ export function AssignmentBrowser({
                       <span className="font-medium text-neutral-900">{assignment.title}</span>
                       <span aria-hidden="true" className="text-neutral-500">{isSelected ? "▾" : "▸"}</span>
                     </span>
-                    <span className={`mt-1 block text-xs ${isOverdue ? "font-semibold text-red-700" : "text-neutral-600"}`}>
-                      {isOverdue ? "Overdue" : `Due ${new Date(assignment.dueDate).toLocaleDateString()}`}
+                    <span className={`mt-1 block text-xs ${isSelected ? "text-indigo-800" : "text-slate-600"}`}>
+                      {reviewClosed ? "Reviews closed" : submissionClosed ? "Review period" : `Submissions due ${dateFormat.format(new Date(assignment.dueDate))}`}
                     </span>
                   </button>
                 </li>
@@ -104,17 +109,25 @@ export function AssignmentBrowser({
 
       <div aria-live="polite" className="min-w-0">
         {selected ? (
-          <article className="space-y-4 rounded-lg border border-neutral-200 p-5">
+          <article className="panel space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold">{selected.assignment.title}</h3>
+                <h3 className="text-2xl font-semibold tracking-tight">{selected.assignment.title}</h3>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-neutral-700">
                   {selected.assignment.description}
                 </p>
               </div>
-              <p className={`text-sm ${overdue(selected.assignment.dueDate) ? "font-semibold text-red-700" : "text-neutral-600"}`}>
-                {dueDateLabel(selected.assignment.dueDate, overdue(selected.assignment.dueDate))}
-              </p>
+              <dl className="deadline-grid">
+                {([
+                  ["Submissions due", selected.assignment.dueDate],
+                  ["Peer reviews due", selected.assignment.reviewDueDate],
+                ] as const).map(([label, date]) => (
+                  <div key={label}>
+                    <dt>{label}{overdue(date) && <span>Closed</span>}</dt>
+                    <dd><time dateTime={date}>{deadlineFormat.format(new Date(date))}</time></dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
             {professor ? (
@@ -134,7 +147,7 @@ export function AssignmentBrowser({
                         </div>
                         <div className="mt-3 space-y-2">
                           {submission.reviews.map((review) => (
-                            <blockquote key={review.id} className="border-l-2 border-blue-700 pl-3 text-sm text-neutral-700">
+                            <blockquote key={review.id} className="border-l-2 border-indigo-700 pl-3 text-sm text-neutral-700">
                               {review.content}
                             </blockquote>
                           ))}
@@ -166,7 +179,7 @@ export function AssignmentBrowser({
                         <div className="mt-3 space-y-2">
                           <h5 className="text-sm font-medium">Anonymous peer feedback</h5>
                           {selected.receivedReviews.map((review) => (
-                            <blockquote key={review.id} className="rounded bg-blue-50 p-3 text-sm text-neutral-800">
+                            <blockquote key={review.id} className="rounded bg-indigo-50 p-3 text-sm text-neutral-800">
                               {review.content}
                             </blockquote>
                           ))}
@@ -175,6 +188,7 @@ export function AssignmentBrowser({
                     </div>
                   ) : (
                     <SubmissionForm
+                      key={selected.assignment.id}
                       assignmentId={selected.assignment.id}
                       dueDate={selected.assignment.dueDate}
                       overdue={overdue(selected.assignment.dueDate)}
@@ -204,14 +218,16 @@ export function AssignmentBrowser({
 
                 <section>
                   <h4 className="font-medium">Review a classmate</h4>
-                  {selected.candidates.length === 0 ? (
+                  {overdue(selected.assignment.reviewDueDate) ? (
+                    <p className="mt-2 text-sm text-neutral-600">The peer review deadline has passed.</p>
+                  ) : selected.candidates.length === 0 ? (
                     <p className="mt-2 text-sm text-neutral-600">No unreviewed peer submissions are available yet.</p>
                   ) : (
                     <ul className="mt-2 divide-y divide-neutral-200">
                       {selected.candidates.map((candidate) => (
                         <li key={candidate.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                           <span className="text-sm text-neutral-700">
-                            Anonymous submission · received {new Date(candidate.submittedAt).toLocaleDateString()}
+                            Anonymous submission · received {dateFormat.format(new Date(candidate.submittedAt))}
                           </span>
                           <StartReviewButton submissionId={candidate.id} />
                         </li>
@@ -224,9 +240,7 @@ export function AssignmentBrowser({
           </article>
         ) : (
           <div className="rounded-lg border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-600">
-            {assignments.length === 0
-              ? "Assignments will appear here when they are available."
-              : "Choose an assignment from the list to expand its details."}
+            Assignments will appear here when they are available.
           </div>
         )}
       </div>

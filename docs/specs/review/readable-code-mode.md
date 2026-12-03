@@ -36,5 +36,5 @@ Long code lines and large submissions are difficult to inspect in a narrow brows
 - Mode state is intentionally transient and per viewer; no preference or submission data is written.
 
 ## Out of scope
-- Syntax highlighting, code editing, diff views, and persisted reader preferences — no spec yet.
+- Code entry is covered by [the submission editor spec](submission-editor.md). Highlighting submitted code, diff views, and persisted reader preferences are out of scope.
 - Review comments and rubric interaction — no spec yet.

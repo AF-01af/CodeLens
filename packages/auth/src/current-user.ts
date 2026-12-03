@@ -4,6 +4,11 @@
 import { cookies, headers } from "next/headers";
 import { readSessionToken } from "./session";
 
+// Paid AI requests require a signed session, even in local development.
+export async function sessionUserId(): Promise<string | null> {
+  return readSessionToken((await cookies()).get("codelens-user-id")?.value);
+}
+
 export async function currentUserId(): Promise<string> {
   const h = await headers();
   const cookieStore = await cookies();
