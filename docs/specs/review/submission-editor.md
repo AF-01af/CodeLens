@@ -13,6 +13,7 @@ Students can write and inspect code directly in CodeLens with room for multiple 
 
 ## Behavior
 - The editor is at least 420 pixels tall and scrolls internally. It provides line numbers, syntax highlighting, and language-aware indentation.
+- While editing, Tab indents the current line or selected lines and Shift+Tab removes indentation. Escape followed immediately by Tab moves focus out of the editor through CodeMirror's built-in escape mechanism. These shortcuts are displayed below the editor and associated with it for screen readers. Read-only source cannot be changed by these shortcuts.
 - The language selector offers C++, Python, C, and Java. C++ is the default. A change of language preserves the document and undo history.
 - Empty source and source longer than 200,000 characters are rejected. The submission API still receives only the source string.
 - The editor is read-only during submission and after the deadline. If the API reports that the assignment is closed, the editor keeps the draft visible in read-only mode.
@@ -29,7 +30,7 @@ Students can write and inspect code directly in CodeLens with room for multiple 
 
 ## Verify
 - Run `pnpm test`, `pnpm test:integration`, `pnpm typecheck`, and `pnpm build`.
-- Open an assignment as a student, switch through all four languages, and verify that the same source remains visible. Use Tab to move through the selector, editor, and submit button.
+- Open an assignment as a student, switch through all four languages, and verify that the same source remains visible. In the editor, Tab indents and Shift+Tab unindents without moving focus. Test a multiple-line selection, then press Escape followed by Tab to move to the submit button. Verify read-only source is not modified by Tab.
 - Submit a multiline example and compare the stored source with the editor contents. Check a closed assignment and a narrow viewport.
 
 ## Constraints & decisions

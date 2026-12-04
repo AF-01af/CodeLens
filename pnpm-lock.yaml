@@ -91,6 +91,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@codemirror/commands':
+        specifier: ^6.11.1
+        version: 6.11.1
       '@codemirror/lang-cpp':
         specifier: ^6.0.3
         version: 6.0.3
@@ -103,6 +106,9 @@ importers:
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6
+      '@codemirror/view':
+        specifier: ^6.43.15
+        version: 6.43.15
       '@electric-sql/pglite':
         specifier: ^0.5.4
         version: 0.5.4

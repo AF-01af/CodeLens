@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Compartment, EditorState } from "@codemirror/state";
+import { indentWithTab } from "@codemirror/commands";
+import { keymap } from "@codemirror/view";
 import { cpp } from "@codemirror/lang-cpp";
 import { java } from "@codemirror/lang-java";
 import { python } from "@codemirror/lang-python";
@@ -31,6 +33,7 @@ export function SubmissionEditor({ code, onChange, readOnly }: {
   readOnly: boolean;
 }) {
   const labelId = useId();
+  const helpId = useId();
   const container = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const [language, setLanguage] = useState<Language>("C++");
@@ -42,11 +45,13 @@ export function SubmissionEditor({ code, onChange, readOnly }: {
       parent: container.current!,
       extensions: [
         basicSetup,
+        keymap.of([indentWithTab]),
         theme,
         languageConfig.of([]),
         readOnlyConfig.of([]),
         EditorView.contentAttributes.of({
           "aria-labelledby": labelId,
+          "aria-describedby": helpId,
           "aria-required": "true",
           autocapitalize: "off",
         }),
@@ -61,7 +66,7 @@ export function SubmissionEditor({ code, onChange, readOnly }: {
       editor.current = null;
       view.destroy();
     };
-  }, [labelId, languageConfig, onChange, readOnlyConfig]);
+  }, [labelId, helpId, languageConfig, onChange, readOnlyConfig]);
 
   useEffect(() => {
     editor.current?.dispatch({
@@ -95,6 +100,7 @@ export function SubmissionEditor({ code, onChange, readOnly }: {
         </label>
       </div>
       <div ref={container} className="min-h-[420px]" />
+      <p id={helpId} className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">Tab to indent · Shift+Tab to unindent · Escape, then Tab to leave the editor</p>
     </div>
   );
 }
