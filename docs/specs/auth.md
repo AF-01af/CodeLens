@@ -7,10 +7,15 @@ Who the current user is, and how every server entry learns it.
 
 ## Today: the dev identity stub
 
-`packages/auth/` resolves the current user from the `x-user-id` header, then
-`DEV_USER_ID`, then a fallback — **deliberately naive**, and guarded: it throws
-in production unless `ALLOW_DEV_IDENTITY` is set. This is the auth seam's
-local stand-in (see [seams](seams.md)) and a planted lesson.
+The local demo signs users in with username/password and resolves the HTTP-only
+signed cookie through `packages/auth/`. Local API walkthroughs can also use
+`x-user-id` or `DEV_USER_ID`; these bypasses are disabled in production. There is
+no default professor identity. AI requests require a signed session in every mode.
+
+When identity is absent, `currentUserId()` throws `AuthenticationError`. The web
+error mapper returns 401 `UNAUTHENTICATED` in the standard error shape instead
+of 500. Signed-out review pages redirect to `/login`. This local login remains a
+demo implementation; the Auth.js target below is separate future work.
 
 ## Target: session-derived identity, only
 

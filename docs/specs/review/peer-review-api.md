@@ -122,6 +122,12 @@ Rules:
 
 ## Browser workflow
 
+The review textarea is disabled while a save or submission is in flight. After
+a successful final submission (including recovery from an already-submitted
+retry), the page refreshes its server data so the AI panel closes immediately.
+The submitted review remains locked and the author sees anonymous feedback.
+
+
 - The professor selects an owned course when creating an assignment. The form interprets the submission deadline in the browser’s local time zone and sends an ISO timestamp. A local time that falls in a daylight-saving gap is rejected with a field message.
 - The dashboard shows submission and peer review deadlines separately. Dates render in UTC on the server and use the viewer’s device time zone after hydration. Deadline checks use the original timestamps.
 - At the review deadline, the dashboard closes the candidate list even if it was loaded earlier. The API enforces the same deadline independently.

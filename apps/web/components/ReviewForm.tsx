@@ -17,6 +17,7 @@
 // the client only blocks blank text as a courtesy.
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 type SavedReview = {
   id: string;
@@ -44,6 +45,7 @@ function failureFor(httpStatus: number, message: string): Status {
 }
 
 export function ReviewForm({ initialReview }: { initialReview: SavedReview }) {
+  const router = useRouter();
   const [content, setContent] = useState(initialReview.content);
   const reviewId = initialReview.id; // always exists, never changes
   const [status, setStatus] = useState<Status>(
@@ -75,6 +77,7 @@ export function ReviewForm({ initialReview }: { initialReview: SavedReview }) {
 
       if (res.ok) {
         setStatus(target === "DRAFT" ? { kind: "saved" } : { kind: "done" });
+        if (target === "SUBMITTED") router.refresh();
         return;
       }
 
@@ -88,6 +91,7 @@ export function ReviewForm({ initialReview }: { initialReview: SavedReview }) {
         err?.error?.code === "REVIEW_ALREADY_SUBMITTED"
       ) {
         setStatus({ kind: "done" });
+        router.refresh();
         return;
       }
 
@@ -144,6 +148,7 @@ export function ReviewForm({ initialReview }: { initialReview: SavedReview }) {
         onChange={(e) => onChange(e.target.value)}
         maxLength={20000}
         rows={8}
+        disabled={busy}
         aria-invalid={status.kind === "invalid"}
         aria-describedby={showError ? "review-error" : undefined}
         className="w-full rounded border border-neutral-300 p-2"

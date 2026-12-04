@@ -1,4 +1,5 @@
-import { currentUserId } from "@project/auth";
+import { AuthenticationError, currentUserId } from "@project/auth";
+import { redirect } from "next/navigation";
 import { DomainError, getAssignment, getSubmission, listReviews } from "@project/domain";
 import { ReviewForm } from "@/components/ReviewForm";
 import { CodeViewer } from "@/components/CodeViewer";
@@ -12,7 +13,10 @@ export default async function ReviewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const userId = await currentUserId();
+  const userId = await currentUserId().catch((error) => {
+    if (error instanceof AuthenticationError) redirect("/login");
+    throw error;
+  });
 
   let initialReview: {
     id: string;
