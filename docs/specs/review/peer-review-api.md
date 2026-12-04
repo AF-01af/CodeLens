@@ -142,6 +142,10 @@ or resetting any submission, review, or grade. The seed runs transactionally and
 rejects production mode. `tests/integration/demo-seed.test.ts` verifies demo logins,
 review eligibility, AI code access, overdue rejection, and rerun preservation.
 
+If a demo username was registered separately, the seed reuses that account and
+sets its demo password, preserving its ID and email. Enrollment and sample
+submissions use the resolved account ID. Legacy records and their work remain.
+
 ## Examples
 
 | State / input | Behavior |

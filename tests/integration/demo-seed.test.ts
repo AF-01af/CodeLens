@@ -47,4 +47,24 @@ describe("demo seed", () => {
     expect(await domain.getReview("student-a", review.id)).toMatchObject({ content: "What happens for an empty list?", status: "DRAFT" });
     expect((await domain.listSubmissions("student-a", "demo-submission-practice"))[0].code).toBe("my own work");
   });
+
+  it("reuses a separately registered demo username without deleting legacy accounts or their work", async () => {
+    await db.prisma.user.update({ where: { id: "student-a" }, data: { username: null, passwordHash: null } });
+    const registered = await db.prisma.user.create({ data: {
+      username: "student-a", name: "Existing tester", email: "existing-tester@example.test", role: "STUDENT",
+      passwordHash: auth.hashPassword("previous-password"),
+    } });
+    await seed.seedDemoData();
+    const login = await db.prisma.user.findUniqueOrThrow({ where: { username: "student-a" } });
+    expect(login.id).toBe(registered.id);
+    expect(login.email).toBe("existing-tester@example.test");
+    expect(auth.verifyPassword("123", login.passwordHash!)).toBe(true);
+    expect(await domain.listAssignments(login.id)).toHaveLength(3);
+    expect(await domain.listReviewCandidates(login.id, "demo-review-practice")).not.toHaveLength(0);
+    expect((await domain.listSubmissions("student-a", "demo-submission-practice"))[0].code).toBe("my own work");
+    expect(await db.prisma.review.count()).toBe(1);
+    await seed.seedDemoData();
+    expect(await db.prisma.user.count()).toBe(4);
+    expect(await db.prisma.submission.count()).toBe(4);
+  });
 });

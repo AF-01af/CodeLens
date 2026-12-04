@@ -45,3 +45,6 @@ it preserves existing course join codes, submission edits, reviews and grades.
 The overdue example stays overdue. Other accounts and assignments are untouched.
 Already-submitted reviews remain locked; rerunning is not a review reset.
 Production mode rejects demo seeding. `src/demo-data.ts` owns the demo fixtures.
+If a demo username was registered separately, the seed reuses that account and
+sets its demo password, preserving its ID and email. Enrollment and sample
+submissions use the resolved account ID. Legacy records and their work remain.

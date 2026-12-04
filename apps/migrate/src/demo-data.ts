@@ -33,14 +33,28 @@ export async function seedDemoData() {
   ];
 
   await prisma.$transaction(async (tx) => {
+    const accountIds = new Map<string, string>();
     for (const user of users) {
-      await tx.user.upsert({ where: { id: user.id }, update: user, create: user });
+      // A tester may already have registered the demo username. Reuse that
+      // account and keep its identity/email and existing work intact.
+      const existing = await tx.user.findUnique({ where: { username: user.username } })
+        ?? await tx.user.findUnique({ where: { id: user.id } });
+      if (existing && existing.role !== user.role) {
+        throw new Error(`Demo username ${user.username} belongs to a different role; no demo data was changed.`);
+      }
+      const account = existing
+        ? await tx.user.update({ where: { id: existing.id }, data: { username: user.username, passwordHash: user.passwordHash } })
+        : await tx.user.create({ data: user });
+      accountIds.set(user.id, account.id);
     }
-    await tx.course.upsert({
+    const professorId = accountIds.get("demo-user")!;
+    const course = await tx.course.upsert({
       where: { id: "demo-course" }, update: {},
-      create: { id: "demo-course", name: "Demo Course", joinCode: "DEMO2026", professorId: "demo-user" },
+      create: { id: "demo-course", name: "Demo Course", joinCode: "DEMO2026", professorId },
     });
-    for (const studentId of ["student-a", "student-b"]) {
+    if (course.professorId !== professorId) throw new Error("Demo Course belongs to another professor; no demo data was changed.");
+    for (const username of ["student-a", "student-b"]) {
+      const studentId = accountIds.get(username)!;
       await tx.courseEnrollment.upsert({
         where: { courseId_studentId: { courseId: "demo-course", studentId } }, update: {},
         create: { courseId: "demo-course", studentId },
@@ -50,7 +64,7 @@ export async function seedDemoData() {
       await tx.assignment.upsert({
         where: { id: assignment.id },
         update: { dueDate: assignment.dueDate, reviewDueDate: assignment.reviewDueDate },
-        create: { ...assignment, courseId: "demo-course", professorId: "demo-user" },
+        create: { ...assignment, courseId: "demo-course", professorId },
       });
     }
     // Deliberately imperfect examples to practice reasoning about edge cases.
@@ -60,9 +74,10 @@ export async function seedDemoData() {
     ];
     for (const submission of examples) {
       const assignmentId = "demo-review-practice";
+      const userId = accountIds.get(submission.userId)!;
       await tx.submission.upsert({
-        where: { assignmentId_userId: { assignmentId, userId: submission.userId } }, update: {},
-        create: { ...submission, assignmentId },
+        where: { assignmentId_userId: { assignmentId, userId } }, update: {},
+        create: { ...submission, userId, assignmentId },
       });
     }
   });
