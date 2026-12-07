@@ -3,6 +3,8 @@ import { DomainError, getReviewHintCode, RequestReviewHint } from "@project/doma
 import { AssistantError, requestReviewAssistance } from "@project/services";
 import { errorResponse } from "../../../../../lib/route";
 
+import { log } from "@project/log";
+
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -24,6 +26,7 @@ function reserveRequest(userId: string) {
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const startedAt = Date.now();
   try {
     const userId = await sessionUserId();
     if (!userId) throw new DomainError(401, "UNAUTHENTICATED", "Log in to use the review assistant.");
@@ -41,6 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     } });
     return Response.json({ hint: result.hint, source: "AI-generated", excerptOnly: result.excerptOnly }, { headers });
   } catch (error) {
+    log.warn({ action: "review assistance", requestId: crypto.randomUUID(), durationMs: Date.now()-startedAt, outcome: error instanceof AssistantError ? error.code : "request failed" }, "assistant request failed");
     if (error instanceof AssistantError) return Response.json({ error: { code: error.code, message: error.message } }, {
       status: error.status, headers: { "Cache-Control": "no-store", ...(error.status === 429 ? { "Retry-After": "10" } : {}) },
     });

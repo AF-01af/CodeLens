@@ -8,6 +8,9 @@ import { requireRole, requireViewer, type Viewer } from "./users";
 
 type ReviewWithPairing = {
   id: string;
+  readAt: Date | null;
+  revision: number;
+  comments: { startLine: number; endLine: number; body: string }[];
   content: string;
   status: string;
   submittedAt: Date;
@@ -20,6 +23,8 @@ const toReview = (viewer: Viewer, r: ReviewWithPairing) => ({
   id: r.id,
   submissionId: r.pairing.submissionId,
   reviewerId: r.pairing.submission.userId === viewer.id ? null : r.pairing.reviewerId,
+  readAt: r.readAt?.toISOString() ?? null,
+  revision: r.revision, comments: r.comments,
   content: r.content,
   status: r.status,
   submittedAt: r.status === "SUBMITTED" ? r.submittedAt.toISOString() : null,
@@ -27,6 +32,7 @@ const toReview = (viewer: Viewer, r: ReviewWithPairing) => ({
 });
 
 const withPairing = {
+  comments: { select: { startLine: true, endLine: true, body: true }, orderBy: { startLine: "asc" } },
   pairing: {
     select: { submissionId: true, reviewerId: true, submission: { select: { userId: true } } },
   },
@@ -48,8 +54,7 @@ async function getReviewableSubmission(viewer: Viewer, submissionId: string) {
   const submission = await prisma.submission.findUnique({ where: { id: submissionId } });
   if (!submission) throw notFound("Submission");
 
-  // Apply the same assignment-visibility policy used by candidate listing and
-  // other reads. Today that policy makes assignments visible to all students.
+  // Check course membership before revealing eligibility.
   const assignment = await findVisibleAssignment(viewer, submission.assignmentId);
   if (submission.userId === viewer.id) {
     throw new DomainError(403, "SELF_REVIEW_NOT_ALLOWED", "You cannot review your own submission");
@@ -58,14 +63,12 @@ async function getReviewableSubmission(viewer: Viewer, submissionId: string) {
     where: { assignmentId_userId: { assignmentId: submission.assignmentId, userId: viewer.id } },
     select: { id: true },
   });
-  // There is no enrollment model yet. A student's own assignment submission
-  // is the available proof that they participate in this assignment.
   if (!reviewerSubmission) throw notFound("Submission");
   if (assignment.reviewDueDate.getTime() <= Date.now()) {
     throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline for this assignment has passed");
   }
 
-  return submission;
+  return { ...submission, reviewDueDate: assignment.reviewDueDate };
 }
 
 // No automatic pairing yet: students choose from eligible candidates. Locking
@@ -80,6 +83,7 @@ export async function createReview(userId: string, submissionId: string, input: 
     const review = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Submission" WHERE "id" = ${submissionId} FOR UPDATE`;
 
+      if (submission.reviewDueDate.getTime() <= Date.now()) throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline has passed");
       const existing = await tx.reviewPairing.findUnique({
         where: { submissionId_reviewerId: { submissionId, reviewerId: viewer.id } },
       });
@@ -120,6 +124,7 @@ export async function startReview(userId: string, submissionId: string) {
     const review = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Submission" WHERE "id" = ${submissionId} FOR UPDATE`;
 
+      if (submission.reviewDueDate.getTime() <= Date.now()) throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline has passed");
       const existing = await tx.reviewPairing.findUnique({
         where: { submissionId_reviewerId: { submissionId, reviewerId: viewer.id } },
         include: { review: { include: withPairing } },
@@ -186,32 +191,32 @@ export async function updateReview(userId: string, id: string, input: PatchRevie
   const viewer = await requireViewer(userId);
   requireRole(viewer, "STUDENT");
 
-  const review = await prisma.review.findFirst({
-    where: { id, pairing: { reviewerId: viewer.id } },
-    select: {
-      id: true,
-      status: true,
-      pairing: { select: { assignment: { select: { reviewDueDate: true } } } },
-    },
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT r.id FROM "Review" r JOIN "ReviewPairing" p ON p.id = r."pairingId" WHERE r.id = ${id} AND p."reviewerId" = ${viewer.id} FOR UPDATE OF r`;
+    const review = await tx.review.findFirst({
+      where: { id, pairing: { reviewerId: viewer.id } },
+      include: { pairing: { include: { assignment: true, submission: true } } },
+    });
+    if (!review) throw notFound("Review");
+    if (review.status !== "DRAFT") throw alreadySubmitted();
+    const { assignment, submission } = review.pairing;
+    if (assignment.reviewDueDate.getTime() <= Date.now()) throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline has passed");
+    const lines = submission.codeFileContent.split("\n").length;
+    if (input.comments?.some(c => c.endLine > lines || c.startLine > c.endLine || c.startLine < 1)) {
+      throw new DomainError(400, "INVALID_LINES", "Choose a line range within the submitted code.");
+    }
+    if (input.status === "SUBMITTED" && !(input.content ?? review.content).trim()) throw new DomainError(400, "EMPTY_REVIEW", "Add a review summary.");
+    const result = await tx.review.updateMany({
+      where: { id, status: "DRAFT", revision: input.revision ?? review.revision },
+      data: { content: input.content, status: input.status, revision: { increment: 1 }, submittedAt: input.status === "SUBMITTED" ? new Date() : undefined },
+    });
+    if (!result.count) throw new DomainError(409, "STALE_DRAFT", "Another session changed this review. Copy your edits before reloading.");
+    if (input.comments) {
+      await tx.lineComment.deleteMany({ where: { reviewId: id } });
+      if (input.comments.length) await tx.lineComment.createMany({ data: input.comments.map(c => ({ ...c, reviewId: id })) });
+    }
+    return toReview(viewer, await tx.review.findUniqueOrThrow({ where: { id }, include: withPairing }));
   });
-  if (!review) throw notFound("Review");
-  if (review.status !== "DRAFT") {
-    throw new DomainError(409, "REVIEW_ALREADY_SUBMITTED", "Submitted reviews cannot be changed");
-  }
-  if (review.pairing.assignment.reviewDueDate.getTime() <= Date.now()) {
-    throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline for this assignment has passed");
-  }
-
-  const updated = await prisma.review.update({
-    where: { id: review.id },
-    data: {
-      ...(input.content === undefined ? {} : { content: input.content }),
-      ...(input.status === undefined ? {} : { status: input.status }),
-      ...(input.status === "SUBMITTED" ? { submittedAt: new Date() } : {}),
-    },
-    include: withPairing,
-  });
-  return toReview(viewer, updated);
 }
 
 // A reviewer sees their own review, drafts included. The author and the
@@ -270,4 +275,21 @@ export async function getReview(userId: string, id: string) {
   });
   if (!review) throw notFound("Review");
   return toReview(viewer, review);
+}
+
+export async function markFeedbackRead(userId: string, id: string) {
+  const where = { id, status: "SUBMITTED", pairing: { submission: { userId } } };
+  const result = await prisma.review.updateMany({ where: { ...where, readAt: null }, data: { readAt: new Date() } });
+  if (!result.count && !await prisma.review.count({ where })) throw notFound("Feedback");
+}
+
+export async function releaseReview(userId: string, id: string, revision: number) {
+  return prisma.$transaction(async tx => {
+    const row = await tx.review.findFirst({ where: { id, pairing: { reviewerId: userId } }, include: withPairing });
+    if (!row) throw notFound("Review");
+    const deleted = await tx.review.deleteMany({ where: { id, status: "DRAFT", revision } });
+    if (!deleted.count) throw new DomainError(409, "STALE_DRAFT", "This review changed. Reload before releasing it.");
+    await tx.releasedReview.create({ data: { id, submissionId: row.pairing.submissionId, reviewerId: userId, content: row.content, comments: row.comments } });
+    await tx.reviewPairing.delete({ where: { id: row.pairingId } });
+  });
 }

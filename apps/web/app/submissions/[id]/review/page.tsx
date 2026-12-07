@@ -1,9 +1,10 @@
 import { AuthenticationError, currentUserId } from "@project/auth";
 import { redirect } from "next/navigation";
 import { DomainError, getAssignment, getSubmission, listReviews } from "@project/domain";
-import { ReviewForm } from "@/components/ReviewForm";
-import { CodeViewer } from "@/components/CodeViewer";
+import { ReviewWorkspace } from "@/components/ReviewWorkspace";
 import { AiHintPanel } from "@/components/AiHintPanel";
+
+export const metadata = { title: "Peer review", robots: { index: false, follow: false } };
 
 export const dynamic = "force-dynamic";
 
@@ -14,29 +15,30 @@ export default async function ReviewPage({
 }) {
   const { id } = await params;
   const userId = await currentUserId().catch((error) => {
-    if (error instanceof AuthenticationError) redirect("/login");
+    if (error instanceof AuthenticationError) redirect("/login?next=" + encodeURIComponent("/submissions/" + id + "/review"));
     throw error;
   });
 
   let initialReview: {
     id: string;
+    revision: number; comments: import("@project/domain").LineNote[];
     content: string;
     status: "DRAFT" | "SUBMITTED";
   } | null = null;
   let code: string | null = null;
-  let assignmentTitle: string | null = null;
+  let assignment: Awaited<ReturnType<typeof getAssignment>> | null = null;
   let loadError: string | null = null;
 
   try {
     const submission = await getSubmission(userId, id);
     code = submission.code;
-    assignmentTitle = (await getAssignment(userId, submission.assignmentId)).title;
+    assignment = await getAssignment(userId, submission.assignmentId);
     const reviews = await listReviews(userId, id);
     // match on reviewerId so an author never sees someone else's review text
     const mine = reviews.find((r) => r.reviewerId === userId);
     if (mine) {
       initialReview = {
-        id: mine.id,
+        id: mine.id, revision: mine.revision, comments: mine.comments,
         content: mine.content,
         status: mine.status as "DRAFT" | "SUBMITTED",
       };
@@ -49,39 +51,24 @@ export default async function ReviewPage({
   }
 
   return (
-    <main className="workspace-content space-y-6">
-      <div>
-        <a href="/" className="text-sm text-indigo-700 underline">
-          Dashboard
+    <main className="workspace-content review-desk space-y-6">
+      <header className="review-masthead">
+        <a href={assignment ? "/?assignment=" + encodeURIComponent(assignment.id) + "#assignments" : "/#assignments"} className="text-sm text-indigo-700 underline">
+          ← Assignments
         </a>
-        <h1 className="mt-2 text-2xl font-bold">Review submission</h1>
-        {assignmentTitle && (
-          <p className="mt-1 text-sm text-neutral-600">{assignmentTitle}</p>
+        <h1 className="desk-title">{assignment?.title ?? "Review submission"}</h1>
+        {assignment && (
+          <p className="mt-1 text-sm text-neutral-600">Anonymous peer review · Due <time dateTime={assignment.reviewDueDate}>{new Date(assignment.reviewDueDate).toUTCString()}</time></p>
         )}
-      </div>
+      </header>
       {loadError ? (
         <p role="alert" className="text-red-600">
           {loadError}
         </p>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <section className="panel min-w-0 space-y-3">
-            <h2 className="font-semibold">Anonymous code submission</h2>
-            <CodeViewer code={code ?? ""} label="Anonymous submitted code" />
-            {initialReview?.status === "DRAFT" && <AiHintPanel submissionId={id} />}
-          </section>
-          <section className="panel min-w-0 space-y-3">
-            <h2 className="font-semibold">Your review</h2>
-            {initialReview ? (
-              <ReviewForm initialReview={initialReview} />
-            ) : (
-              <p role="alert" className="text-red-600">
-                No review started for this submission. Go back to the dashboard
-                and choose &quot;Review this submission&quot;.
-              </p>
-            )}
-          </section>
-        </div>
+        <ReviewWorkspace code={code ?? ""} review={initialReview}
+          guidance={assignment?.rubric.map((c,i) => <p key={i}>{c.label} ({c.max} points): {c.description}</p>)}
+          hints={initialReview?.status === "DRAFT" && <AiHintPanel submissionId={id} />}/>
       )}
     </main>
   );

@@ -102,17 +102,11 @@ export async function joinCourse(userId: string, input: JoinCourseInput) {
   const course = await prisma.course.findUnique({ where: { joinCode: input.code } });
   if (!course) throw new DomainError(404, "INVALID_JOIN_CODE", "That join code is not valid");
 
-  try {
-    await prisma.courseEnrollment.upsert({
-      where: { courseId_studentId: { courseId: course.id, studentId: viewer.id } },
-      update: {},
-      create: { courseId: course.id, studentId: viewer.id },
-    });
-  } catch (error) {
-    // Two simultaneous joins can race on the unique index; the student is enrolled either way.
-    if (!isUniqueConstraintError(error)) throw error;
-  }
-  return toCourse(viewer, course);
+  const joined = await prisma.courseEnrollment.createMany({
+    data: [{ courseId: course.id, studentId: viewer.id }], skipDuplicates: true,
+  });
+  return { ...toCourse(viewer, course), alreadyJoined: joined.count === 0 };
+
 }
 
 export async function listCourseStudents(userId: string, courseId: string) {

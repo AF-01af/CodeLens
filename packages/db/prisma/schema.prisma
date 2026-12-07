@@ -12,6 +12,7 @@ datasource db {
 }
 
 model User {
+  releasedReviews ReleasedReview[]
   id        String   @id @default(cuid())
   name      String
   email     String   @unique
@@ -21,6 +22,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  drafts SubmissionDraft[]
   assignmentsCreated Assignment[]       @relation("AssignmentCreator")
   submissions        Submission[]
   reviewsGiven       ReviewPairing[]    @relation("Reviewer")
@@ -56,6 +58,7 @@ model CourseEnrollment {
 }
 
 model Assignment {
+  rubric Json @default("[]")
   id            String   @id @default(cuid())
   title         String
   description   String
@@ -68,14 +71,17 @@ model Assignment {
 
   course      Course          @relation(fields: [courseId], references: [id])
   professor   User            @relation("AssignmentCreator", fields: [professorId], references: [id])
+  drafts SubmissionDraft[]
   submissions Submission[]
   pairings    ReviewPairing[]
 }
 
 model Submission {
+  releasedReviews ReleasedReview[]
   id              String   @id @default(cuid())
   assignmentId    String
   userId          String
+  language String?
   codeFileContent String
   submittedAt     DateTime @default(now())
   createdAt       DateTime @default(now())
@@ -106,6 +112,9 @@ model ReviewPairing {
 }
 
 model Review {
+  readAt DateTime?
+  revision Int @default(0)
+  comments LineComment[]
   id          String   @id @default(cuid())
   pairingId   String   @unique
   content     String
@@ -119,6 +128,8 @@ model Review {
 }
 
 model Grade {
+  scores Json @default("[]")
+  publications GradePublication[]
   id           String    @id @default(cuid())
   finalScore   Int
   feedback     String?
@@ -143,4 +154,46 @@ model ReviewGrade {
 
   review    Review @relation(fields: [reviewId], references: [id])
   professor User   @relation("ReviewGrader", fields: [professorId], references: [id])
+}
+
+model SubmissionDraft {
+  assignmentId String
+  userId String
+  code String
+  language String
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt
+  assignment Assignment @relation(fields: [assignmentId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+  @@id([assignmentId, userId])
+}
+
+model LineComment {
+  id String @id @default(cuid())
+  reviewId String
+  startLine Int
+  endLine Int
+  body String
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  @@index([reviewId])
+}
+
+model GradePublication {
+  id String @id @default(cuid())
+  gradeId String
+  result Json
+  publishedAt DateTime @default(now())
+  grade Grade @relation(fields: [gradeId], references: [id])
+  @@index([gradeId,publishedAt])
+}
+
+model ReleasedReview {
+  id String @id
+  reviewerId String
+  submissionId String
+  content String
+  comments Json
+  releasedAt DateTime @default(now())
+  reviewer User @relation(fields: [reviewerId], references: [id])
+  submission Submission @relation(fields: [submissionId], references: [id])
 }

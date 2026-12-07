@@ -1,24 +1,30 @@
-import { cookies } from "next/headers";
+import { sessionUserId } from "@project/auth";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/AuthForm";
 
+import { LensArtwork } from "@/components/LensArtwork";
+
+export const metadata = { title: "Log in or create a student account", description: "Join your CodeLens classroom to submit code, review a classmate’s work and receive line-by-line feedback." };
+
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
-  const cookieStore = await cookies();
-  if (cookieStore.has("codelens-user-id")) redirect("/");
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = (await searchParams).next;
+  const destination = typeof next === "string" && /^\/submissions\/[\w-]+\/review$/.test(next) ? next : "/";
+  if (await sessionUserId()) redirect(destination);
   return (
     <main className="login-shell">
       <section className="login-intro">
-        <p className="brand"><span aria-hidden="true">&lt;/&gt;</span> CodeLens</p>
-        <h1>Peer code review for your course.</h1>
+        <p className="brand"><span aria-hidden="true">⌘</span> CodeLens</p>
+        <h1>A closer look at code.</h1>
+        <p className="login-summary">Submit coursework, review a classmate’s code and discuss the lines that matter.</p>
+        <LensArtwork/>
       </section>
       <section className="login-form">
-        <h2 className="text-2xl font-semibold tracking-tight">Course workspace</h2>
-        <p className="mt-2 text-sm text-neutral-600">Log in to your course workspace or create a student account.</p>
-        <AuthForm />
+
+        <AuthForm destination={destination} />
         {process.env.NODE_ENV === "development" && (
-          <p className="mt-6 rounded bg-slate-100 p-3 text-xs text-slate-700">Local demo accounts: <strong>prof</strong>, <strong>student-a</strong>, <strong>student-b</strong>. Password for all three: <strong>123</strong>. Run the demo seed first.</p>
+          <details className="demo-login"><summary>Testing the demo?</summary><p>Use <strong>prof</strong>, <strong>student-a</strong>, <strong>student-b</strong>. Password for all three: <strong>123</strong>. Run the demo seed first.</p></details>
         )}
       </section>
     </main>

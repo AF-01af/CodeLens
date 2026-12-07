@@ -4,10 +4,10 @@ import { Fragment, useState } from "react";
 
 export function CodeViewer({
   code,
-  label = "Code",
+  label = "Code", numbered = false, onLine,
 }: {
   code: string;
-  label?: string;
+  label?: string; numbered?: boolean; onLine?: (line: number) => void;
 }) {
   const [readable, setReadable] = useState(false);
 
@@ -29,13 +29,13 @@ export function CodeViewer({
         aria-label={`${label} content`}
         className={`max-h-[32rem] overflow-auto p-4 font-mono ${readable ? "text-sm leading-7" : "text-xs leading-5"}`}
       >
-        {readable ? (
+        {readable || numbered ? (
           <code className="grid grid-cols-[3ch_minmax(0,1fr)] gap-x-4">
             {code.split("\n").map((line, index) => (
               <Fragment key={index}>
-                <span aria-hidden="true" className="select-none text-right text-neutral-500">
+                {onLine ? <button aria-label={"Comment on line " + (index+1)} onClick={() => onLine(index+1)}>{index+1}</button> : <span aria-hidden="true" className="select-none text-right text-neutral-500">
                   {index + 1}
-                </span>
+                </span>}
                 <span className="min-w-0 whitespace-pre-wrap break-words">{line || "\u00a0"}</span>
               </Fragment>
             ))}

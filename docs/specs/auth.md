@@ -38,3 +38,5 @@ app's feature epic executes it against this contract.
 ## Key decisions
 
 - [ADR-0003](../adr/0003-dev-identity-stub.md) — why the stub exists and how it's guarded.
+
+Signed sessions carry an eight-hour expiration checked by the server. Sessions created before the expiration field was introduced require a fresh login. The demo identity switch is opt-in in development and unavailable in production.

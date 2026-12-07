@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CodeLens",
+  title: { default: "CodeLens | Classroom peer code review", template: "%s | CodeLens" },
   description: "Peer code review for computer science courses.",
 };
 

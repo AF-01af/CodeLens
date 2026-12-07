@@ -224,18 +224,31 @@ curl -s -X POST "$BASE/assignments" -H "$JSON" -H 'x-user-id: student-a' \
 Re-running the walkthrough creates a new assignment each time, so the duplicate checks don't get in the way.
 
 ## Constraints & decisions
-- **Identity comes from the auth seam, not the body.** Bodies never carry `professorId`, `studentId` or `reviewerId`; the dev stub supplies identity until real auth replaces it ([ADR-0003](../../adr/0003-dev-identity-stub.md), [auth.md](../auth.md)).
-- **No user creation endpoint.** Users come from the seed script for now; the auth spec says first sign-in creates the user.
+- The signed session supplies identity for the classroom UI. See [authentication](../auth.md).
 - **Course visibility.** Students see assignments in their enrolled courses. Professors create and inspect assignments in the courses they own.
 - **Reviewers pick eligible submissions themselves.** There is no automatic pairing algorithm yet. A reviewer must have submitted to the assignment, the deadline must be open, and the target must have fewer than three reviewers; the candidate endpoint applies the same rules.
-- **Assignment participation uses submissions.** There is no course/enrollment model yet. Assignment visibility remains broad for students, while review eligibility requires the reviewer to have their own submission in that assignment.
 - **Roles and review status are stored as text**, matching the reviewed `0001_init` migration. Zod enforces the allowed values at the edge.
-- **Code is stored as text** in `Submission.codeFileContent`. No file uploads, and code is never executed.
+- **Code is stored as text** in `Submission.codeFileContent`. Submitted peer source is immutable. Optional draft execution is described in [code execution](code-execution.md).
 - Queries live in `packages/domain` and are imported only by the web app ([ADR-0009](../../adr/0009-domain-web-only.md)).
 
 ## Out of scope
-- Inline comments, rubrics, grading (`Grade` table exists but has no API yet) — no spec yet
 - Automatic anonymous reviewer pairing — no spec yet
 - AI shadow reviews and static analysis (will run in `apps/worker`) — no spec yet
-- Real sign-in — [auth.md](../auth.md)
-- Review UI pages — no spec yet
+
+### Professor feedback coverage
+
+The assignment dashboard counts submissions with at least one finalized review. Filtering to students awaiting feedback shows the submitted authors with zero finalized reviews. Each row includes the number of reviews in progress. Draft text is private. Students who have yet to submit are outside the coverage denominator.
+
+### Anchored reviews and feedback
+
+A line comment belongs to a review of one immutable submitted source. Ranges are one-based and inclusive. The owner can change or remove draft comments. Saving compares the edited revision and writes comments, summary and status in one transaction. Completed reviews are read-only. The author inbox shows finalized feedback and can mark it read repeatedly. Releasing a draft archives its confirmed contents privately and frees its slot.
+
+### Assessment
+
+A professor can define an ordered points rubric when creating an assignment. The rubric is fixed for its lifetime. Partial grades stay private. Publishing requires every criterion, validates bounds and snapshots scores, rubric, feedback and the server-computed total. Later edits stay private until published again. Legacy assignments can collect reviews without a rubric.
+
+### Verification
+
+Run the feedback-coverage and assessment integration tests. In a separate browser session, restore the student's draft, submit it, open the peer's draft and publish a line comment. Open the anonymous feedback as its author and check the numbered source excerpt. Verify the professor sees both submitted students in coverage.
+
+The professor queue loads source and finalized feedback when a submission is expanded. Its first page displays 25 submitted students. Enrolled students missing submissions appear separately. Candidate order prioritizes fewest finalized reviews, then fewest reserved slots, oldest submission and stable ID.

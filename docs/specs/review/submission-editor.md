@@ -15,7 +15,7 @@ Students can write and inspect code directly in CodeLens with room for multiple 
 - The editor is at least 420 pixels tall and scrolls internally. It provides line numbers, syntax highlighting, and language-aware indentation.
 - While editing, Tab indents the current line or selected lines and Shift+Tab removes indentation. Escape followed immediately by Tab moves focus out of the editor through CodeMirror's built-in escape mechanism. These shortcuts are displayed below the editor and associated with it for screen readers. Read-only source cannot be changed by these shortcuts.
 - The language selector offers C++, Python, C, and Java. C++ is the default. A change of language preserves the document and undo history.
-- Empty source and source longer than 200,000 characters are rejected. The submission API still receives only the source string.
+- Empty source and source longer than 200,000 characters are rejected.
 - The editor is read-only during submission and after the deadline. If the API reports that the assignment is closed, the editor keeps the draft visible in read-only mode.
 - Failed requests keep the source available for retry. Successful submission replaces the editor with the submitted-code view. Signed-out users and users without access follow the existing dashboard and submission API rules.
 
@@ -35,8 +35,14 @@ Students can write and inspect code directly in CodeLens with room for multiple 
 
 ## Constraints & decisions
 - CodeMirror provides editing, parsing, and syntax highlighting in the browser. The editor uses CodeMirror’s C/C++ parser for both C and C++.
-- Language selection is local to the open editor. Existing submissions and database records require no migration.
+- Language is stored with the draft and final submission.
 
 ## Out of scope
-- Execution, compilation, grading, and generated code.
-- Saving drafts across page reloads and syntax highlighting in the submitted-code viewer.
+- Grading and generated code. Optional draft execution is described in [code execution](code-execution.md).
+- Syntax highlighting in the submitted-code viewer.
+
+### Private drafts and final receipts
+
+Save draft writes source, language and a revision to the student's assignment in PostgreSQL. Signing into the same deployment restores that draft on another device. The server rejects stale revisions and late writes. Submit atomically records the immutable source and language and removes the draft. Opening a closed assignment still shows its saved text. Old final submissions have an unknown language.
+
+The workspace loads the assignment browser on the first assignment visit and keeps it mounted while the student visits other workspace sections. A narrow screen presents assignment choices behind the Choose assignment button. The overview links directly to a review when the next action is Resume review.

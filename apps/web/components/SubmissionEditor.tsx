@@ -15,7 +15,7 @@ const languages = {
   C: cpp(),
   Java: java(),
 };
-type Language = keyof typeof languages;
+export type Language = keyof typeof languages;
 
 const theme = EditorView.theme({
   "&": { height: "clamp(420px, 54vh, 720px)", fontSize: "14px" },
@@ -27,16 +27,17 @@ const theme = EditorView.theme({
   ".cm-scroller": { overflow: "auto" },
 });
 
-export function SubmissionEditor({ code, onChange, readOnly }: {
+export function SubmissionEditor({ code, onChange, readOnly, language, onLanguageChange }: {
   code: string;
   onChange: (code: string) => void;
   readOnly: boolean;
+  language: Language;
+  onLanguageChange: (language: Language) => void;
 }) {
   const labelId = useId();
   const helpId = useId();
   const container = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
-  const [language, setLanguage] = useState<Language>("C++");
   const [languageConfig] = useState(() => new Compartment());
   const [readOnlyConfig] = useState(() => new Compartment());
 
@@ -91,8 +92,9 @@ export function SubmissionEditor({ code, onChange, readOnly }: {
         <label className="flex items-center gap-2 text-sm text-slate-700">
           Language
           <select
+            disabled={readOnly}
             value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
+            onChange={(event) => onLanguageChange(event.target.value as Language)}
             className="rounded-md border border-slate-300 bg-white px-2 py-1 font-medium"
           >
             {Object.keys(languages).map((option) => <option key={option}>{option}</option>)}

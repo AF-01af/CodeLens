@@ -3,8 +3,11 @@
 export * from "./schemas";
 export { DomainError, toApiError, type ApiError } from "./errors";
 export { requireViewer, type Viewer } from "./users";
+export { requireRole } from "./users";
 export { getReviewHintCode } from "./reviews";
 export { createAssignment, listAssignments, getAssignment } from "./assignments";
-export { createSubmission, listSubmissions, listReviewCandidates, getSubmission } from "./submissions";
-export { createReview, startReview, updateReview, listReviews, listMyReviews, getReview } from "./reviews";
+export { getSubmissionDraft, saveSubmissionDraft, createSubmission, listFeedbackCoverage, listSubmissions, listReviewCandidates, getSubmission } from "./submissions";
+export { markFeedbackRead, releaseReview, createReview, startReview, updateReview, listReviews, listMyReviews, getReview } from "./reviews";
 export { createCourse, listCourses, joinCourse, listCourseStudents, rotateJoinCode } from "./courses";
+
+export { saveGrade, getPublishedGrade, type PublishedGrade } from "./assessment";

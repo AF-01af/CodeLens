@@ -43,7 +43,7 @@ Built on the [CTP C12 starter](https://github.com/CUNYTechPrep/ctp-starter).
 | Deploy target | Azure: Container Apps for the web app, Azure Database for PostgreSQL, Azure Storage for blobs and queues |
 | Package manager | pnpm workspaces + Turborepo |
 
-Student code is analyzed statically. The platform never executes it.
+The reviewer and AI features read submitted code without executing it. Students can optionally run their own draft using a separately configured sandbox; results do not submit or grade their work.
 
 ## Repository structure
 
@@ -118,3 +118,15 @@ Roles and working agreement: [TeamCharter.md](TeamCharter.md).
 Workflow, ground rules, and the documentation system: [`CONTRIBUTING.md`](CONTRIBUTING.md). Agent conventions: [`AGENTS.md`](AGENTS.md).
 
 CodeLens is a CISC 4900 semester project, built in CUNY Tech Prep C12.
+
+## Optional code execution
+
+CodeLens needs a dedicated [Judge0 CE](https://github.com/judge0/judge0) sandbox to run a student's draft; it never executes student code in the web server. Set `JUDGE0_URL` to the sandbox's HTTPS base URL and optionally `JUDGE0_API_KEY` in `apps/web/.env.local`, then restart `pnpm dev`. The deployment must support `wait=true` and language IDs 50 (C), 54 (C++), 62 (Java), and 71 (Python). Configure the sandbox itself to enforce network isolation, CPU, memory, output and time limits. Source code and standard input are sent to that service, so use a sandbox approved for course data. The run button reports that execution is unavailable until a service is configured. No sandbox is bundled with this repository.
+
+### Try a cross-device review
+
+Start the app and seed the demo course as described above. Both devices must reach the same CodeLens deployment and database. Separate localhost installations have separate data.
+
+1. Sign in as `student-a`, open **Word frequency — submission practice**, choose a language and save a draft. Sign into the same account in a fresh browser session and submit the restored source. Repeat as `student-b`.
+2. Open a peer submission, choose a line number or **Add line comment**, and enter a summary. Wait for the saved confirmation, reopen the review, and submit. The author can read the numbered excerpt in **Feedback inbox**.
+3. Sign in as `prof` and open the assignment to inspect feedback coverage. For grading, create an assignment with a rubric. Saving grades is private. Publishing makes the scored criteria visible to the author.

@@ -16,12 +16,13 @@ export async function GET(_req: Request, { params }: Params) {
 }
 
 export async function POST(req: Request, { params }: Params) {
+  const startedAt = Date.now();
   try {
     const userId = await currentUserId();
     const { id } = await params;
     const input = CreateSubmission.parse(await req.json());
     return Response.json(await createSubmission(userId, id, input), { status: 201 });
   } catch (err) {
-    return errorResponse(err);
+    return errorResponse(err, "submit code", startedAt);
   }
 }

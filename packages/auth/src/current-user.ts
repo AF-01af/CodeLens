@@ -18,7 +18,7 @@ export async function currentUserId(): Promise<string> {
   const cookieStore = await cookies();
   const cookie = cookieStore.get("codelens-user-id")?.value;
   const id = readSessionToken(cookie) ?? (process.env.NODE_ENV !== "production" ?
-    (h.get("x-user-id") ?? cookie ?? process.env.DEV_USER_ID) : null);
+    (h.get("x-user-id") ?? process.env.DEV_USER_ID) : null);
   if (!id) throw new AuthenticationError();
   return id;
 }
