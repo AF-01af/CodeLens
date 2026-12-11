@@ -24,7 +24,7 @@ describe("demo seed", () => {
       expect(auth.verifyPassword("wrong", user.passwordHash!)).toBe(false);
     }
     const assignments = await domain.listAssignments("student-a");
-    expect(assignments).toHaveLength(3);
+    expect(assignments).toHaveLength(4);
     const overdue = assignments.find((a) => a.id === "demo-overdue-practice")!;
     expect(new Date(overdue.dueDate).getTime()).toBeLessThan(Date.now());
     await expect(domain.createSubmission("student-a", overdue.id, { code: "example" })).rejects.toMatchObject({ code: "ASSIGNMENT_CLOSED" });
@@ -41,8 +41,8 @@ describe("demo seed", () => {
     await seed.seedDemoData();
     expect(await db.prisma.user.count()).toBe(3);
     expect(await db.prisma.courseEnrollment.count()).toBe(2);
-    expect(await db.prisma.assignment.count()).toBe(3);
-    expect(await db.prisma.submission.count()).toBe(3);
+    expect(await db.prisma.assignment.count()).toBe(4);
+    expect(await db.prisma.submission.count()).toBe(4);
     expect(await db.prisma.review.count()).toBe(1);
     expect(await domain.getReview("student-a", review.id)).toMatchObject({ content: "What happens for an empty list?", status: "DRAFT" });
     expect((await domain.listSubmissions("student-a", "demo-submission-practice"))[0].code).toBe("my own work");
@@ -59,12 +59,12 @@ describe("demo seed", () => {
     expect(login.id).toBe(registered.id);
     expect(login.email).toBe("existing-tester@example.test");
     expect(auth.verifyPassword("123", login.passwordHash!)).toBe(true);
-    expect(await domain.listAssignments(login.id)).toHaveLength(3);
+    expect(await domain.listAssignments(login.id)).toHaveLength(4);
     expect(await domain.listReviewCandidates(login.id, "demo-review-practice")).not.toHaveLength(0);
     expect((await domain.listSubmissions("student-a", "demo-submission-practice"))[0].code).toBe("my own work");
     expect(await db.prisma.review.count()).toBe(1);
     await seed.seedDemoData();
     expect(await db.prisma.user.count()).toBe(4);
-    expect(await db.prisma.submission.count()).toBe(4);
+    expect(await db.prisma.submission.count()).toBe(6);
   });
 });

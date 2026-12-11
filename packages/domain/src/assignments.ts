@@ -1,6 +1,6 @@
 import { prisma } from "@project/db";
 import { notFound } from "./errors";
-import { Rubric, type CreateAssignmentInput } from "./schemas";
+import { gradingRubric, type CreateAssignmentInput } from "./schemas";
 import { requireRole, requireViewer, type Viewer } from "./users";
 
 type AssignmentRow = {
@@ -17,7 +17,7 @@ type AssignmentRow = {
 
 export const toAssignment = (a: AssignmentRow) => ({
   id: a.id,
-  title: a.title, rubric: Rubric.parse(a.rubric),
+  title: a.title, rubric: gradingRubric(a.rubric),
   description: a.description,
   dueDate: a.dueDate.toISOString(),
   reviewDueDate: a.reviewDueDate.toISOString(),

@@ -16,6 +16,7 @@ import { CreateAssignmentForm } from "@/components/DashboardActions";
 import { AssignmentSection } from "@/components/AssignmentSection";
 import { StudioShell } from "@/components/StudioShell";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
+import { GradesList } from "@/components/GradesList";
 import { CourseManager } from "@/components/CourseManager";
 
 import { LensArtwork } from "@/components/LensArtwork";
@@ -54,8 +55,8 @@ export default async function Home() {
   const tasks = content.flatMap(row => {
     const { assignment } = row;
     if (professor) {
-      const count = row.submissions.filter(s => !s.reviews.length).length;
-      return count ? [{ assignment, action: count + " awaiting feedback", deadline: assignment.reviewDueDate }] : [];
+      const count = assignment.rubric.length ? row.submissions.filter(s => !s.published).length : 0;
+      return count ? [{ assignment, action: count + " to grade", deadline: assignment.reviewDueDate }] : [];
     }
     if (!row.ownSubmission && Date.parse(assignment.dueDate) > now) return [{ assignment, action: row.draft ? "Continue submission" : "Start submission", deadline: assignment.dueDate }];
     if (Date.parse(assignment.reviewDueDate) <= now) return [];
@@ -69,7 +70,7 @@ export default async function Home() {
     const row = content.find(item => item.assignment.id === task.assignment.id);
     const review = row?.myReviews.find(item => item.status === "DRAFT");
     if (!professor && task.action === "Resume review" && review) return "/submissions/" + encodeURIComponent(review.submissionId) + "/review";
-    return "/?assignment=" + encodeURIComponent(task.assignment.id) + (professor ? "&queue=missing" : "") + "#assignments";
+    return "/?assignment=" + encodeURIComponent(task.assignment.id) + "#assignments";
   }
 
   const nextTask = tasks[0];
@@ -84,20 +85,21 @@ export default async function Home() {
         <div className="hero-copy">
           <h1>{professor ? "Teaching overview" : "Welcome back, " + viewer.name}</h1>
           <p>{nextTask ? nextTask.assignment.title : professor ? "Your courses and feedback coverage at a glance." : "Your coursework and peer reviews at a glance."}</p>
-          {nextTask ? <a className="hero-action" href={taskLink(nextTask)}>{professor ? "Check feedback coverage" : nextTask.action} <span aria-hidden="true">→</span></a>
+          {nextTask ? <a className="hero-action" href={taskLink(nextTask)}>{professor ? "Grade submissions" : nextTask.action} <span aria-hidden="true">→</span></a>
             : <a className="hero-action" href={courses.length ? "#assignments" : "#courses"}>{courses.length ? "Browse assignments" : professor ? "Create a course" : "Join a course"} →</a>}
         </div>
         <LensArtwork/>
       </header>
       <div key="stats" className="desk-stats">{stats.map(stat=><a key={stat.label} href={"#"+stat.path}><small>{stat.label}</small><strong>{stat.value}</strong><span aria-hidden="true">↗</span></a>)}</div>
-      <div key="queues" className="desk-columns"><section key="tasks" className="panel desk-queue"><h2>{professor?"Awaiting feedback":"Up next"}</h2>
+      <div key="queues" className="desk-columns"><section key="tasks" className="panel desk-queue"><h2>{professor?"Needs grading":"Up next"}</h2>
         {tasks.length ? <ul>{tasks.slice(0,5).map(task=><li key={task.assignment.id}>
           <a href={taskLink(task)}>
             <div><small>{courses.find(course => course.id === task.assignment.courseId)?.name}</small><strong>{task.assignment.title}</strong><small>{task.action}</small></div><span aria-hidden="true">→</span>
-          </a></li>)}</ul>:<p>{professor?"All submitted work has feedback.":"You have no open submission or review tasks."}</p>}
-      </section><section key="courses" className="panel desk-courses"><h2 key="heading">Your courses</h2>{courses.slice(0,4).map(course=><a key={course.id} href="#courses"><span aria-hidden="true">⌑</span>{course.name}</a>)}
+          </a></li>)}</ul>:<p>{professor?"Nothing to grade.":"You have no open submission or review tasks."}</p>}
+      </section><section key="courses" className="panel desk-courses"><h2 key="heading">Your courses</h2>{courses.slice(0,4).map(course=><a key={course.id} href={"/?course=" + encodeURIComponent(course.id) + "#assignments"}><span aria-hidden="true">⌑</span>{course.name}</a>)}
         {!courses.length && <a key="empty" href="#courses">{professor?"Create a course":"Join a course"} →</a>}</section></div>
     </div>}
+    grades={<GradesList rows={content} courses={courses} professor={professor}/>}
     courses={<div className="workspace-tools"><CourseManager key="courses" courses={courses} professor={professor}/>
       {professor && courses.length>0 && <details key="creation" className="create-sheet"><summary>Create assignment</summary><CreateAssignmentForm courses={courses}/></details>}</div>}
     assignments={<AssignmentSection assignments={content} professor={professor} runnerAvailable={Boolean(process.env.JUDGE0_URL)} initialNow={Date.now()}/>}

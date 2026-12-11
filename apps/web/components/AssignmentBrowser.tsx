@@ -41,20 +41,20 @@ export function AssignmentBrowser({
   professor: boolean;
   initialNow: number; runnerAvailable: boolean;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(
-    assignments[0]?.assignment.id ?? null,
+    null,
   );
   const [now, setNow] = useState(initialNow);
   const [timeZone, setTimeZone] = useState("UTC");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [courseId, setCourseId] = useState("");
 
   useEffect(() => {
     function restore() {
       const params = new URLSearchParams(window.location.search);
-      setOnlyMissing(params.get("queue") === "missing"); setGradeFilter(params.get("grade") ?? "all");
-      setSelectedId(params.get("assignment") ?? assignments[0]?.assignment.id ?? null);
+      setSelectedId(params.get("assignment"));
+      setCourseId(params.get("course") ?? "");
       setSearch(params.get("q") ?? ""); setFilter(params.get("filter") ?? "all");
     }
     restore(); window.addEventListener("popstate", restore);
@@ -69,18 +69,11 @@ export function AssignmentBrowser({
     if (push) window.history.pushState(null,"",url); else window.history.replaceState(null,"",url);
   }
   const [limit, setLimit] = useState(25);
-  const [gradeFilter,setGradeFilter] = useState("all");
-  const [onlyMissing, setOnlyMissing] = useState(false);
-  const selected = assignments.find(({ assignment }) => assignment.id === selectedId) ?? assignments[0];
-  const missing = selected?.submissions.filter(row => row.reviews.length === 0) ?? [];
-  const queue = (onlyMissing ? missing : selected?.submissions ?? []).filter(row => {
-    if (gradeFilter === "published") return row.published;
-    if (gradeFilter === "grading") return !!selected?.assignment.rubric.length && !row.published;
-    if (gradeFilter === "progress") return row.inProgress > 0;
-    return true;
-  });
+  const inCourse = courseId ? assignments.filter(({ assignment }) => assignment.courseId === courseId) : assignments;
+  const selected = inCourse.find(({ assignment }) => assignment.id === selectedId);
+  const showList = !selected;
   const overdue = (dueDate: string) => new Date(dueDate).getTime() <= now;
-  const filtered = assignments.filter(({ assignment, ownSubmission }) => {
+  const filtered = inCourse.filter(({ assignment, ownSubmission }) => {
     const matches = `${assignment.title} ${assignment.description}`.toLowerCase().includes(search.trim().toLowerCase());
     if (filter === "open") return matches && !overdue(assignment.dueDate);
     if (filter === "submitted") return matches && !!ownSubmission;
@@ -96,20 +89,14 @@ export function AssignmentBrowser({
   });
 
   return (
-    <section className="assignment-layout">
-      <aside className="assignment-list h-fit md:sticky md:top-4">
-        <button className="picker-toggle" type="button" aria-expanded={pickerOpen} aria-controls="assignment-choices" onClick={() => setPickerOpen(!pickerOpen)}>
-          {pickerOpen ? "Close assignment list" : "Choose assignment"} <span aria-hidden="true">{pickerOpen ? "−" : "+"}</span>
-        </button>
-        <div id="assignment-choices" className={pickerOpen ? "picker-open" : ""}>
+    <section className="assignment-layout single">
+      {showList && <aside className="assignment-list h-fit md:sticky md:top-4">
+                <div id="assignment-choices" className="picker-open">
         <h2 className="text-lg font-semibold">
           {professor ? "Your assignments" : "Course assignments"}
         </h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          {professor
-            ? "Track submissions and peer reviews."
-            : "Choose an assignment to view details or submit your code."}
-        </p>
+        {!professor && <p className="mt-1 text-sm text-neutral-600"></p>}
+        {courseId && <button type="button" className="mt-2 text-sm underline" onClick={() => { setCourseId(""); setParam("course",""); }}>Showing one course. Show all</button>}
         {assignments.length > 0 && <div className="assignment-filters">
           <label htmlFor="assignment-search">Find an assignment</label>
           <input id="assignment-search" value={search} onChange={(event) => { setSearch(event.target.value); setParam("q",event.target.value); }} placeholder="Search assignments" />
@@ -136,7 +123,7 @@ export function AssignmentBrowser({
                   <button
                     type="button"
                     aria-pressed={isSelected}
-                    onClick={() => { if (selectedId !== assignment.id && document.querySelector('form[data-unsaved="true"]') && !window.confirm("Leave this assignment and discard unsaved edits?")) return; setParam("assignment",assignment.id,true); setSelectedId(assignment.id); setPickerOpen(false); setLimit(25); }}
+                    onClick={() => { if (selectedId !== assignment.id && document.querySelector('form[data-unsaved="true"]') && !window.confirm("Leave this assignment and discard unsaved edits?")) return; setParam("assignment",assignment.id,true); setSelectedId(assignment.id); setLimit(25); }}
                     className={`w-full rounded-md border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 ${
                       isSelected
                         ? "border-indigo-500 bg-indigo-50"
@@ -145,12 +132,12 @@ export function AssignmentBrowser({
                   >
                     <span className="flex items-start justify-between gap-2">
                       <span className="font-medium text-neutral-900">{assignment.title}</span>
-                      <span aria-hidden="true" className="text-neutral-500">{isSelected ? "▾" : "▸"}</span>
+                      <span aria-hidden="true" className="text-neutral-500">›</span>
                     </span>
                     <span className={`mt-1 block text-xs ${isSelected ? "text-indigo-800" : "text-slate-600"}`}>
                       {reviewClosed ? "Reviews closed" : submissionClosed ? "Review period" : `Submissions due ${dateFormat.format(new Date(assignment.dueDate))}`}
                     </span>
-                    <small>{professor ? submissions.filter(row => !row.reviews.length).length + " awaiting feedback" :
+                    <small>{professor ? (assignment.rubric.length ? submissions.filter(row => !row.published).length : 0) + " to grade" :
                       myReviews.some(r => r.status === "DRAFT") ? "Resume review" : !ownSubmission && !submissionClosed ? (draft ? "Continue saved submission" : "Start submission") : candidates.length ? "Choose a peer submission" : ownSubmission ? "View submitted work" : "Submissions closed"}
                       {receivedReviews.some(r => !r.readAt) && " · New feedback"}</small>
                   </button>
@@ -161,9 +148,10 @@ export function AssignmentBrowser({
         )}
         {assignments.length > 0 && filtered.length === 0 && <p className="mt-4 text-sm text-neutral-600">No assignments match these filters. <button onClick={() => { setFilter("all"); setSearch(""); setParam("q",""); setParam("filter",""); }}>Clear filters</button></p>}
         </div>
-      </aside>
+      </aside>}
 
-      <div aria-live="polite" className="min-w-0">
+      {selected && <div aria-live="polite" className="min-w-0">
+        <button type="button" className="mb-3 text-sm underline" onClick={() => { if (document.querySelector('form[data-unsaved="true"]') && !window.confirm("Leave this assignment and discard unsaved edits?")) return; setParam("assignment","",true); setSelectedId(null); }}>← Assignments</button>
         {selected ? (
           <article className="panel space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -173,7 +161,7 @@ export function AssignmentBrowser({
                   {selected.assignment.description}
                 </p>
               </div>
-              <dl className="deadline-grid">
+              {professor ? <p className="text-sm text-neutral-600">Due {deadlineFormat.format(new Date(selected.assignment.dueDate))} · Reviews due {deadlineFormat.format(new Date(selected.assignment.reviewDueDate))} · {selected.submissions.length} of {selected.submissions.length + selected.missingStudents.length} submitted</p> : <dl className="deadline-grid">
                 {([
                   ["Submissions due", selected.assignment.dueDate],
                   ["Peer reviews due", selected.assignment.reviewDueDate],
@@ -183,37 +171,20 @@ export function AssignmentBrowser({
                     <dd><time dateTime={date}>{deadlineFormat.format(new Date(date))}</time></dd>
                   </div>
                 ))}
-              </dl>
+              </dl>}
             </div>
 
             {professor ? (
               <div className="border-t border-neutral-200 pt-4">
-                <details><summary>Missing submissions ({selected.missingStudents.length})</summary>
-                  {selected.missingStudents.length ? <ul>{selected.missingStudents.map((name,i) => <li key={i}>{name}</li>)}</ul> : <p>All enrolled students have submitted.</p>}
-                </details>
-                <h4 className="font-medium">Submissions ({selected.submissions.length})</h4>
-                {selected.submissions.length > 0 && (
-                  <div className="my-3 space-y-2">
-                    <label>Queue <select value={gradeFilter} onChange={e => { setGradeFilter(e.target.value); setParam("grade",e.target.value); setLimit(25); }}>
-                      <option value="all">All submissions</option><option value="progress">Incoming review in progress</option>
-                      <option value="grading">Awaiting grade publication</option><option value="published">Grade published</option>
-                    </select></label>
-                    <p>{selected.submissions.length - missing.length} of {selected.submissions.length} submissions have received feedback.</p>
-                    <label><input type="checkbox" checked={onlyMissing} onChange={event => { setOnlyMissing(event.target.checked); setParam("queue",event.target.checked ? "missing" : ""); }} /> Show only students awaiting feedback ({missing.length})</label>
-                    {onlyMissing && missing.length === 0 && <p>Every submitted assignment has feedback.</p>}
-                  </div>
-                )}
-                {selected.submissions.length === 0 ? (
-                  <p className="mt-2 text-sm text-neutral-600">No code submitted yet.</p>
-                ) : (
-                  <div className="mt-3 space-y-3">
-                    {queue.slice(0,limit).map((submission) => (
-                      <ProfessorSubmission key={submission.id} row={submission} rubric={selected.assignment.rubric}/>
-                    ))}
-                    {!queue.length && <p>No submissions match this queue.</p>}
-                    {queue.length > limit && <button onClick={() => setLimit(limit+25)}>Show more submissions</button>}
-                  </div>
-                )}
+                <h4 className="font-medium">Students</h4>
+                {selected.submissions.length + selected.missingStudents.length === 0 && <p className="mt-2 text-sm text-neutral-600">No students enrolled yet.</p>}
+                <div className="mt-3 space-y-3">
+                  {selected.submissions.slice(0,limit).map((submission) => (
+                    <ProfessorSubmission key={submission.id} row={submission} rubric={selected.assignment.rubric}/>
+                  ))}
+                  {selected.submissions.length > limit && <button onClick={() => setLimit(limit+25)}>Show more submissions</button>}
+                  {selected.missingStudents.map((name,i) => <p key={i} className="submission-row flex justify-between gap-2"><strong>{name}</strong><span className="text-sm text-neutral-600">{overdue(selected.assignment.dueDate) ? "Missing" : "Not submitted yet"}</span></p>)}
+                </div>
               </div>
             ) : (
               <div className="space-y-5 border-t border-neutral-200 pt-4">
@@ -305,7 +276,7 @@ export function AssignmentBrowser({
             Assignments will appear here when they are available.
           </div>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

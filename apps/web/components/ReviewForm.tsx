@@ -55,7 +55,8 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState("");
   const lines = code.split("\n").length;
-  function editNotes(next: LineNote[]) { setDirty(true); setComments(next); setStatus({ kind: "idle" }); }
+  const editCount = useRef(0);
+  function editNotes(next: LineNote[]) { editCount.current++; setDirty(true); setComments(next); setStatus(s => s.kind === "saving" ? s : { kind: "idle" }); }
   const reviewId = initialReview.id; // always exists, never changes
   const [status, setStatus] = useState<Status>(
     initialReview.status === "SUBMITTED" ? { kind: "locked" } : { kind: "idle" },
@@ -76,6 +77,7 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
   const showError = status.kind === "invalid" || status.kind === "retryable";
 
   function onChange(value: string) {
+    editCount.current++;
     setDirty(true); setContent(value);
     if (status.kind === "invalid" || status.kind === "saved") {
       setStatus({ kind: "idle" });
@@ -84,6 +86,7 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
 
   async function send(target: "DRAFT" | "SUBMITTED") {
     setStatus({ kind: target === "DRAFT" ? "saving" : "submitting" });
+    const sentAt = editCount.current;
 
     try {
       const res = await fetch(`/api/reviews/${reviewId}`, {
@@ -94,8 +97,9 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
 
       if (res.ok) {
         setRevision((await res.json()).revision);
-        setDirty(false); setSavedAt(new Date().toLocaleTimeString());
-        setStatus(target === "DRAFT" ? { kind: "saved" } : { kind: "done" });
+        const changed = editCount.current !== sentAt;
+        if (!changed) { setDirty(false); setSavedAt(new Date().toLocaleTimeString()); }
+        setStatus(target === "SUBMITTED" ? { kind: "done" } : { kind: changed ? "idle" : "saved" });
         if (target === "SUBMITTED") router.refresh();
         return;
       }
@@ -214,7 +218,7 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
         onChange={(e) => onChange(e.target.value)}
         maxLength={20000}
         rows={8}
-        disabled={busy}
+        disabled={status.kind === "submitting"}
         aria-invalid={status.kind === "invalid"}
         aria-describedby={showError ? "review-error" : undefined}
         className="w-full rounded border border-neutral-300 p-2"

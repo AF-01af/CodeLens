@@ -5,7 +5,7 @@ import { errorResponse } from "../../../../../lib/route";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const languageIds = { C: 50, "C++": 54, Java: 62, Python: 71 } as const;
+const languageIds = { C: 50, "C++": 54, Java: 62, Python: 71, JavaScript: 63, TypeScript: 74 } as const;
 const limits = new Map<string, number[]>();
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -123,7 +123,7 @@ export async function listFeedbackCoverage(userId: string, assignmentId: string)
     outgoingDrafts: row.user.reviewsGiven.filter(p => p.review?.status === "DRAFT").length,
     outgoingFinal: row.user.reviewsGiven.filter(p => p.review?.status === "SUBMITTED").length,
     lastActivity: new Date(Math.max(row.submittedAt.getTime(), ...row.user.reviewsGiven.map(p => p.review?.updatedAt.getTime() ?? 0))).toISOString(),
-    studentName: row.user.username ?? row.user.name,
+    studentName: row.user.username ?? row.user.name, displayName: row.user.name,
     inProgress: row._count.pairings,
     reviews: row.pairings.flatMap(pair => pair.review ? [pair.review] : []),
   }));

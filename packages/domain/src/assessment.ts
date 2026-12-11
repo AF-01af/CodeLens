@@ -1,6 +1,6 @@
 import { prisma } from "@project/db";
 import { DomainError, notFound } from "./errors";
-import { Rubric, type GradeData, type RubricData } from "./schemas";
+import { gradingRubric, type GradeData, type RubricData } from "./schemas";
 import { requireRole, requireViewer } from "./users";
 
 export type PublishedGrade = { rubric: RubricData; scores: number[]; feedback: string; total: number };
@@ -13,8 +13,8 @@ export async function saveGrade(userId: string, submissionId: string, input: Gra
       where: { id: submissionId, assignment: { professorId: viewer.id } }, include: { assignment: true },
     });
     if (!submission) throw notFound("Submission");
-    const rubric = Rubric.parse(submission.assignment.rubric);
-    if (!rubric.length || rubric.length !== input.scores.length || input.scores.some((score, i) =>
+    const rubric = gradingRubric(submission.assignment.rubric);
+    if (rubric.length !== input.scores.length || input.scores.some((score, i) =>
       score === null ? input.publish : !Number.isInteger(score) || score < 0 || score > rubric[i].max)) {
       throw new DomainError(400, "INVALID_SCORES", "Check each criterion and complete every score before publishing.");
     }

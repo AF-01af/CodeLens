@@ -246,6 +246,8 @@ body { background:var(--paper); color:var(--ink); font-family:"Inter",-apple-sys
 .studio-shell:has([data-section="overview"][aria-current]) .section-name::after {content:"Overview";}
 .studio-shell:has([data-section="assignments"][aria-current]) [data-page="assignments"] {display:block;}
 .studio-shell:has([data-section="assignments"][aria-current]) .section-name::after {content:"Assignments";}
+.studio-shell:has([data-section="grades"][aria-current]) [data-page="grades"] {display:block;}
+.studio-shell:has([data-section="grades"][aria-current]) .section-name::after {content:"Grades";}
 .studio-shell:has([data-section="courses"][aria-current]) [data-page="courses"] {display:block;}
 .studio-shell:has([data-section="courses"][aria-current]) .section-name::after {content:"Courses";}
 .studio-shell:has([data-section="feedback"][aria-current]) [data-page="feedback"] {display:block;}
@@ -318,6 +320,7 @@ body { background:var(--paper); color:var(--ink); font-family:"Inter",-apple-sys
   #assignment-choices:not(.picker-open){display:none;}
   #assignment-choices.picker-open {padding-top:1rem;}
   .studio-nav:has(a:nth-child(3):last-child){grid-template-columns:repeat(3,1fr);}
+  .studio-nav:has(a:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr));}
   .studio-account {min-width:0;}
   .studio-account strong {overflow-wrap:anywhere;}
   .desk-stats a {padding:.75rem;}
@@ -356,3 +359,4 @@ body { background:var(--paper); color:var(--ink); font-family:"Inter",-apple-sys
 .review-options button {text-decoration:underline;text-underline-offset:3px;padding:.35rem 0;}
 .login-form button[type=button]:last-child {color:var(--pine);text-underline-offset:3px;}
 @media(max-width:47.99rem){.login-shell{margin:1rem auto;}.panel input,.panel select,.panel textarea,.login-form input {font-size:1rem;}}
+.assignment-layout.single { grid-template-columns: minmax(0, 1fr); }

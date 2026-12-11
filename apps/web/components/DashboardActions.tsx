@@ -44,7 +44,7 @@ export function CreateAssignmentForm({ courses }: { courses: { id: string; name:
           description: form.get("description"),
           dueDate: dueDate.toISOString(),
           reviewDueDate: form.get("reviewDueDate") ? new Date(String(form.get("reviewDueDate"))).toISOString() : undefined,
-          rubric: form.getAll("criterion").map((label,i) => ({ label: String(label), max: Number(form.getAll("points")[i]), description: String(form.getAll("criterionDescription")[i]) })),
+          rubric: criteria ? form.getAll("criterion").map((label,i) => ({ label: String(label), max: Number(form.getAll("points")[i]), description: String(form.getAll("criterionDescription")[i]) })) : [{ label: "Overall", max: Number(form.get("totalPoints")), description: "" }],
         }),
       });
       const payload = await response.json().catch(() => null);
@@ -74,6 +74,7 @@ export function CreateAssignmentForm({ courses }: { courses: { id: string; name:
         <label>Label <input name="criterion" required maxLength={120}/></label>
         <label>Description <input name="criterionDescription" maxLength={1000}/></label>
         <label>Maximum points <input name="points" type="number" min={1} max={1000} required/></label></fieldset>)}
+      {criteria === 0 && <label>Total points <input name="totalPoints" type="number" min={1} max={1000} defaultValue={10} required/></label>}
       <div><button type="button" disabled={criteria >= 20} onClick={() => setCriteria(criteria+1)}>Add rubric criterion</button>
       {criteria > 0 && <button type="button" onClick={() => setCriteria(criteria-1)}>Remove last criterion</button>}</div>
       {criteria > 0 && <div><button type="button" onClick={e => {
@@ -85,7 +86,7 @@ export function CreateAssignmentForm({ courses }: { courses: { id: string; name:
       <label className="grid gap-1 text-sm">Title<input required name="title" maxLength={200} className="rounded border border-neutral-300 px-3 py-2" /></label>
       <label className="grid gap-1 text-sm">Instructions<textarea required name="description" rows={3} className="rounded border border-neutral-300 px-3 py-2" /></label>
       <label className="grid gap-1 text-sm">Submission deadline (device time)<input required name="dueDate" type="datetime-local" className="rounded border border-neutral-300 px-3 py-2" /></label>
-      <p className="text-sm text-slate-600">Peer reviews close 72 hours after the submission deadline.</p>
+      <p className="text-sm text-slate-600">Peer reviews close 72 hours after the submission deadline by default.</p>
       <button disabled={busy} className="w-fit rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{busy ? "Creating…" : "Create assignment"}</button>
       {message && <p aria-live="polite" className="text-sm text-neutral-700">{message}</p>}
     </form>

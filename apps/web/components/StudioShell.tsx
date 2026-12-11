@@ -1,8 +1,8 @@
 import type {ReactNode} from "react";
 import {StudioNav} from "./StudioNav";
 import {LogoutButton} from "./LogoutButton";
-export function StudioShell({name,professor,overview,assignments,feedback,courses}:{
-  name:string; professor:boolean; overview:ReactNode; assignments:ReactNode; feedback:ReactNode; courses:ReactNode;
+export function StudioShell({name,professor,overview,assignments,feedback,grades,courses}:{
+  name:string; professor:boolean; overview:ReactNode; assignments:ReactNode; feedback:ReactNode; grades:ReactNode; courses:ReactNode;
 }) {
   return <main className="studio-shell"><a className="skip-content" href="#workspace-content">Skip to workspace</a><aside className="studio-sidebar">
     <a href="#overview" className="brand"><span aria-hidden="true">⌘</span> CodeLens</a>
@@ -13,6 +13,7 @@ export function StudioShell({name,professor,overview,assignments,feedback,course
     <section data-page="overview" aria-label="Overview">{overview}</section>
     <section data-page="assignments" aria-label="Assignments"><h1 className="desk-title">Assignments</h1>{assignments}</section>
     {!professor && <section data-page="feedback" aria-label="Feedback"><h1 className="desk-title">Feedback</h1>{feedback}</section>}
+    <section data-page="grades" aria-label="Grades"><h1 className="desk-title">Grades</h1>{grades}</section>
     <section data-page="courses" aria-label="Courses"><h1 className="desk-title">Courses</h1>{courses}</section>
   </div></main>;
 }

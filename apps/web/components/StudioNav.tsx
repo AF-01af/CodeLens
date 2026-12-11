@@ -5,6 +5,7 @@ const sections = {
   overview: ["Overview","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
   assignments: ["Assignments","M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5"],
   feedback: ["Feedback","M3 4h18v13H9l-5 4v-4H3z M7 9h10 M7 13h6"],
+  grades: ["Grades","M4 20V10 M10 20V4 M16 20v-7 M2 20h20"],
   courses: ["Courses","m2 9 10-5 10 5-10 5z M6 12v5l6 3 6-3v-5"],
 } as const;
 type Section = keyof typeof sections;

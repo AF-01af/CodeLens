@@ -14,21 +14,30 @@ export async function seedDemoData() {
     { id: "student-a", username: "student-a", name: "Student A", email: "student-a@codelens.dev", role: "STUDENT" },
     { id: "student-b", username: "student-b", name: "Student B", email: "student-b@codelens.dev", role: "STUDENT" },
   ].map((user) => ({ ...user, passwordHash: hashPassword("123") }));
+  const rubric = [
+    { label: "Correctness", description: "Gives the right result, including for edge cases", max: 6 },
+    { label: "Readability", description: "Clear names and simple structure", max: 4 },
+  ];
   const assignments = [
     {
-      id: "demo-review-practice", title: "Array statistics — review practice",
-      description: "Review a function that calculates the average of a list of numbers. Consider empty lists, single values, and negative values. Both demo students already have submissions, so choose Review this submission to start a peer review and try the AI assistant.",
-      dueDate, reviewDueDate,
+      id: "demo-review-practice", title: "Find the average",
+      description: "Write a function that returns the average of a list of numbers. Think about what should happen when the list is empty.",
+      dueDate, reviewDueDate, rubric,
     },
     {
-      id: "demo-submission-practice", title: "Word frequency — submission practice",
-      description: "Write a function that counts how many times each word appears in a string. Decide how to handle capitalization, repeated whitespace, punctuation, and empty input. Paste code into the submission editor, submit it, then use the other demo account to submit a second solution and review it.",
-      dueDate, reviewDueDate,
+      id: "demo-submission-practice", title: "Palindrome checker",
+      description: "Write a function that checks whether a string reads the same forwards and backwards. Ignore spaces and capitalization.",
+      dueDate, reviewDueDate, rubric,
     },
     {
-      id: "demo-overdue-practice", title: "Input validation — overdue example",
-      description: "This sample assignment is intentionally overdue. Submission controls should be disabled and the deadline shown in red. Use an open assignment to test submitting code.",
-      dueDate: new Date(now - DAY), reviewDueDate: new Date(now - 60 * 60 * 1000),
+      id: "demo-graded-practice", title: "Shopping cart total",
+      description: "Write a function that returns the total cost of a cart, where each item has a price and a quantity.",
+      dueDate, reviewDueDate, rubric,
+    },
+    {
+      id: "demo-overdue-practice", title: "FizzBuzz",
+      description: "Return the numbers 1 to n, replacing multiples of 3 with Fizz, multiples of 5 with Buzz, and multiples of both with FizzBuzz.",
+      dueDate: new Date(now - DAY), reviewDueDate: new Date(now - 60 * 60 * 1000), rubric,
     },
   ];
 
@@ -63,7 +72,7 @@ export async function seedDemoData() {
     for (const assignment of assignments) {
       await tx.assignment.upsert({
         where: { id: assignment.id },
-        update: { dueDate: assignment.dueDate, reviewDueDate: assignment.reviewDueDate },
+        update: { title: assignment.title, description: assignment.description, dueDate: assignment.dueDate, reviewDueDate: assignment.reviewDueDate },
         create: { ...assignment, courseId: "demo-course", professorId },
       });
     }
@@ -80,5 +89,10 @@ export async function seedDemoData() {
         create: { ...submission, userId, assignmentId },
       });
     }
+    const gradedKey = { assignmentId: "demo-graded-practice", userId: accountIds.get("student-a")! };
+    await tx.submission.upsert({
+      where: { assignmentId_userId: gradedKey }, update: {},
+      create: { ...gradedKey, codeFileContent: "function cartTotal(items) {\n  let t = 0;\n  for (const i of items) {\n    t += i.price * i.quantity;\n  }\n  return t;\n}\n" },
+    });
   });
 }

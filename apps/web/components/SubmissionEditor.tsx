@@ -6,6 +6,7 @@ import { indentWithTab } from "@codemirror/commands";
 import { keymap } from "@codemirror/view";
 import { cpp } from "@codemirror/lang-cpp";
 import { java } from "@codemirror/lang-java";
+import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { basicSetup, EditorView } from "codemirror";
 
@@ -14,6 +15,8 @@ const languages = {
   Python: python(),
   C: cpp(),
   Java: java(),
+  JavaScript: javascript(),
+  TypeScript: javascript({ typescript: true }),
 };
 export type Language = keyof typeof languages;
 

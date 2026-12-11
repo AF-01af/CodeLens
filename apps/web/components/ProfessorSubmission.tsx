@@ -17,17 +17,34 @@ export function ProfessorSubmission({ row, rubric }: { row: Awaited<ReturnType<t
       setDetail({ submission: await source.json(), reviews: await feedback.json() });
     } catch { setError("Could not load this submission."); }
   }
+  // Close this student and open the one before or after in the queue.
+  function move(from: HTMLElement, step: "previousElementSibling" | "nextElementSibling") {
+    const current = from.closest("details")!;
+    const target = current[step];
+    if (!(target instanceof HTMLDetailsElement)) return;
+    current.open = false;
+    target.open = true;
+    target.scrollIntoView({ block: "start" });
+  }
   return <details className="submission-row" onToggle={e => { if (e.currentTarget.open && !detail) void load(); }}>
-    <summary><strong>{row.studentName}</strong>
-      <span className={row.reviews.length ? "status-pill" : "status-pill waiting"}>{row.reviews.length ? row.reviews.length + " finalized" : "Awaiting feedback"}</span>
-      {row.inProgress > 0 && <small>{row.inProgress} in progress</small>}
+    <summary><strong>{row.displayName}</strong>
+      <span className={row.published || !rubric.length ? "status-pill" : "status-pill waiting"}>{!rubric.length ? "Submitted" : row.published ? "Graded" : row.grade ? "Draft grade" : "Needs grade"}</span>
     </summary>
     {error ? <p role="alert">{error} <button onClick={load}>Retry</button></p> : !detail ? <p>Loading submission…</p> :
-      <div className="mt-3 space-y-2"><CodeViewer code={detail.submission.code} label="Student submitted code"/>
+      <div className="mt-3 space-y-3">
+        <div className="flex justify-between gap-3">
+          <button type="button" onClick={e => move(e.currentTarget, "previousElementSibling")}>← Previous student</button>
+          <button type="button" onClick={e => move(e.currentTarget, "nextElementSibling")}>Next student →</button>
+        </div>
+        {/* Two columns when there is room, stacked on narrow screens. */}
+        <div className="grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))]">
+        <div className="min-w-0 space-y-2"><CodeViewer code={detail.submission.code} label="Student submitted code"/>
         {detail.reviews.map(r => <blockquote key={r.id}><p>{r.content}</p><LineNotes notes={r.comments} code={detail.submission.code}/></blockquote>)}
-        <p>Reviewer activity: {row.outgoingDrafts} drafts · {row.outgoingFinal} finalized. Last activity {new Date(row.lastActivity).toLocaleString()}.</p>
-        {!detail.reviews.length && <p>No submitted reviews yet.</p>}
-        {!!rubric.length && <GradeForm id={row.id} rubric={rubric} draft={row.grade}/>}
+        </div>
+        <div className="min-w-0">{rubric.length
+          ? <GradeForm id={row.id} rubric={rubric} draft={row.grade}/>
+          : <p>No rubric, so this assignment is not graded.</p>}</div>
+        </div>
       </div>}
   </details>;
 }

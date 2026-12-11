@@ -9,6 +9,11 @@ export type ReviewStatus = z.infer<typeof ReviewStatus>;
 export const Rubric = z.array(z.object({
   label: z.string().trim().min(1).max(120), description: z.string().max(1000), max: z.number().int().positive().max(1000),
 })).max(20);
+// Assignments created without a rubric are graded as one score out of 10.
+export function gradingRubric(value: unknown) {
+  const rubric = Rubric.parse(value);
+  return rubric.length ? rubric : [{ label: "Overall", description: "", max: 10 }];
+}
 export const GradeInput = z.object({
   scores: z.array(z.number().int().nonnegative().nullable()).max(20),
   feedback: z.string().max(10000), publish: z.boolean(),
@@ -44,7 +49,7 @@ export const JoinCourse = z.object({
 });
 export type JoinCourseInput = z.infer<typeof JoinCourse>;
 
-export const Language = z.enum(["C", "C++", "Java", "Python"]);
+export const Language = z.enum(["C", "C++", "Java", "Python", "JavaScript", "TypeScript"]);
 export const SaveDraft = z.object({
   language: Language, code: z.string().max(200_000), revision: z.number().int().nonnegative(),
 });
@@ -60,7 +65,7 @@ export const CreateSubmission = z.object({
 export type CreateSubmissionInput = z.infer<typeof CreateSubmission>;
 
 export const RunCode = z.object({
-  language: z.enum(["C", "C++", "Java", "Python"]),
+  language: z.enum(["C", "C++", "Java", "Python", "JavaScript", "TypeScript"]),
   code: z.string().min(1).max(30_000),
   stdin: z.string().max(4_000).default(""),
 });
