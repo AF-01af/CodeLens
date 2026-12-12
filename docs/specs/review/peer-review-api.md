@@ -252,3 +252,15 @@ A professor can define an ordered points rubric when creating an assignment. The
 Run the feedback-coverage and assessment integration tests. In a separate browser session, restore the student's draft, submit it, open the peer's draft and publish a line comment. Open the anonymous feedback as its author and check the numbered source excerpt. Verify the professor sees both submitted students in coverage.
 
 The professor queue loads source and finalized feedback when a submission is expanded. Its first page displays 25 submitted students. Enrolled students missing submissions appear separately. Candidate order prioritizes fewest finalized reviews, then fewest reserved slots, oldest submission and stable ID.
+
+## Demo classroom and revisions
+
+The optional local seed creates two clearly labeled courses. Professor-owned assignment participation includes missing students, outgoing review completion, incoming feedback and grade publication. CSV export follows the visible search and filters. Assigning reviews fills outstanding reviewer quotas among enrolled submitters and skips existing pairings and self-review. A repeated allocation reports how many additional assignments were possible.
+
+After receiving submitted feedback, the author can save a new numbered version and a change note until the review deadline or grade publication. Reviewers always see the original version. Only the author and owning professor can read revision history. Notifications link to the associated assignment and are readable only by the recipient.
+
+Run `pnpm test:integration` for the demo walkthrough, revision conflicts, anonymous feedback and grade visibility.
+
+Only the owning professor can release or reassign a draft review. Reassignment archives the previous draft and gives an eligible replacement a fresh draft before the review deadline.
+
+The course owner can confirm removal of a student from the roster. Removing enrollment revokes student access to course work and preserves records and enrollment in other courses. A valid join code allows re-enrollment.

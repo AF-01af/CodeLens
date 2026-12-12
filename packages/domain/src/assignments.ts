@@ -6,6 +6,7 @@ import { requireRole, requireViewer, type Viewer } from "./users";
 type AssignmentRow = {
   id: string;
   rubric: unknown;
+  requiredReviews: number;
   title: string;
   description: string;
   dueDate: Date;
@@ -16,7 +17,7 @@ type AssignmentRow = {
 };
 
 export const toAssignment = (a: AssignmentRow) => ({
-  id: a.id,
+  id: a.id, requiredReviews: a.requiredReviews,
   title: a.title, rubric: gradingRubric(a.rubric),
   description: a.description,
   dueDate: a.dueDate.toISOString(),
@@ -42,9 +43,10 @@ export async function createAssignment(userId: string, input: CreateAssignmentIn
   });
   if (!course) throw notFound("Course");
 
-  const assignment = await prisma.assignment.create({
+  const assignment = await prisma.$transaction(async tx => {
+    const assignment = await tx.assignment.create({
     data: {
-      title: input.title, rubric: input.rubric ?? [],
+      title: input.title, requiredReviews: input.requiredReviews, rubric: input.rubric ?? [],
       description: input.description,
       dueDate: input.dueDate,
       reviewDueDate:
@@ -52,6 +54,10 @@ export async function createAssignment(userId: string, input: CreateAssignmentIn
       courseId: course.id,
       professorId: viewer.id,
     },
+  });
+    const students = await tx.courseEnrollment.findMany({ where: { courseId: course.id }, select: { studentId: true } });
+    await tx.notification.createMany({ data: students.map(s => ({ userId: s.studentId, assignmentId: assignment.id, message: "New assignment published" })) });
+    return assignment;
   });
   return toAssignment(assignment);
 }

@@ -9,6 +9,7 @@ export async function saveGrade(userId: string, submissionId: string, input: Gra
   const viewer = await requireViewer(userId);
   requireRole(viewer, "PROFESSOR");
   return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Submission" WHERE id = ${submissionId} FOR UPDATE`;
     const submission = await tx.submission.findFirst({
       where: { id: submissionId, assignment: { professorId: viewer.id } }, include: { assignment: true },
     });
@@ -26,13 +27,14 @@ export async function saveGrade(userId: string, submissionId: string, input: Gra
     if (input.publish) await tx.gradePublication.create({ data: {
       gradeId: grade.id, result: { rubric, scores: input.scores, feedback: input.feedback, total },
     } });
+    if (input.publish) await tx.notification.create({ data: { userId: submission.userId, assignmentId: submission.assignmentId, message: "Instructor grade published" } });
     return { total };
   });
 }
 
 export async function getPublishedGrade(userId: string, submissionId: string) {
   const row = await prisma.gradePublication.findFirst({
-    where: { grade: { submissionId, submission: { userId } } }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+    where: { grade: { submissionId, submission: { userId, assignment: { course: { enrollments: { some: { studentId: userId } } } } } } }, orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
   });
   return row && { ...row.result as PublishedGrade, publishedAt: row.publishedAt.toISOString() };
 }

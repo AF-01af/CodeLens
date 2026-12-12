@@ -1,8 +1,8 @@
 import { sessionUserId } from "@project/auth";
 
-import { redirect } from "next/navigation";
+import { Landing } from "@/components/Landing";
 import {
-  listFeedbackCoverage,
+  listFeedbackCoverage, getNotifications,
   getSubmissionDraft, getPublishedGrade,
   listAssignments,
   listCourses, listCourseStudents,
@@ -21,15 +21,18 @@ import { CourseManager } from "@/components/CourseManager";
 
 import { LensArtwork } from "@/components/LensArtwork";
 
-export const metadata = { title: "Course workspace", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  return await sessionUserId() ? { title: "Course workspace", robots: { index: false, follow: false } } :
+    { title: "Classroom peer code review", description: "Submit programming assignments, review code line by line, and revise with peer feedback." };
+}
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const userId = await sessionUserId();
-  if (!userId) redirect("/login");
+  if (!userId) return <Landing/>;
   const viewer = await requireViewer(userId);
-  const [assignments, courses] = await Promise.all([listAssignments(userId), listCourses(userId)]);
+  const [assignments, courses, notifications] = await Promise.all([listAssignments(userId), listCourses(userId), getNotifications(userId)]);
   const professor = viewer.role === "PROFESSOR";
 
   const rosters = new Map(professor ? await Promise.all(courses.map(async c => [c.id, await listCourseStudents(userId,c.id)] as const)) : []);
@@ -46,8 +49,9 @@ export default async function Home() {
       getSubmissionDraft(userId, assignment.id),
     ]);
     const ownSubmission = ownSubmissions[0] ?? null;
-    const receivedReviews = ownSubmission ? await listReviews(userId, ownSubmission.id) : [];
-    const published = ownSubmission ? await getPublishedGrade(userId, ownSubmission.id) : null;
+    const [receivedReviews, published] = ownSubmission ? await Promise.all([
+      listReviews(userId, ownSubmission.id), getPublishedGrade(userId, ownSubmission.id),
+    ]) : [[], null];
     return { assignment, missingStudents: [], published, draft, submissions: [], ownSubmission, receivedReviews, candidates, myReviews };
   }));
 
@@ -61,7 +65,7 @@ export default async function Home() {
     if (!row.ownSubmission && Date.parse(assignment.dueDate) > now) return [{ assignment, action: row.draft ? "Continue submission" : "Start submission", deadline: assignment.dueDate }];
     if (Date.parse(assignment.reviewDueDate) <= now) return [];
     if (row.myReviews.some(r => r.status === "DRAFT")) return [{ assignment, action: "Resume review", deadline: assignment.reviewDueDate }];
-    return row.candidates.length ? [{ assignment, action: "Choose a peer submission", deadline: assignment.reviewDueDate }] : [];
+    return row.candidates.length && row.myReviews.filter(r => r.status === "SUBMITTED").length < assignment.requiredReviews ? [{ assignment, action: "Choose a peer submission", deadline: assignment.reviewDueDate }] : [];
   }).sort((a,b) => Date.parse(a.deadline)-Date.parse(b.deadline));
 
   const totalFeedback = content.reduce((sum,row) => sum + row.receivedReviews.length, 0);
@@ -74,12 +78,25 @@ export default async function Home() {
   }
 
   const nextTask = tasks[0];
+  const required = content.reduce((sum,r) => sum + r.assignment.requiredReviews,0);
+  const completed = content.reduce((sum,r) => sum + Math.min(r.assignment.requiredReviews, r.myReviews.filter(v => v.status === "SUBMITTED").length),0);
+  const activity = content.flatMap(r => {
+    const events: { date: string; label: string }[] = [];
+    if (professor) {
+      for (const s of r.submissions) events.push({ date: s.lastActivity, label: s.displayName + (s.outgoingDrafts || s.outgoingFinal ? " · Review activity" : " · Submitted code") });
+    } else {
+      if (r.ownSubmission) events.push({ date: r.ownSubmission.submittedAt, label: "You submitted code" });
+      for (const review of r.receivedReviews) if (review.submittedAt) events.push({ date: review.submittedAt, label: "You received peer feedback" });
+      if (r.published) events.push({ date: r.published.publishedAt, label: "Your grade was published" });
+    }
+    return events.map(e => ({ ...e, assignment: r.assignment }));
+  }).sort((a,b) => Date.parse(b.date)-Date.parse(a.date)).slice(0,5);
   const stats = [
     { label: "Courses", value: courses.length, path: "courses" },
     { label: "Assignments", value: assignments.length, path: "assignments" },
     professor ? { label: "Submissions", value: submitted, path: "assignments" } : { label: "Reviews received", value: totalFeedback, path: "feedback" },
   ];
-  return <StudioShell name={viewer.name} professor={professor}
+  return <StudioShell notifications={notifications} name={viewer.name} professor={professor}
     overview={<div className="overview-page">
       <header className="desk-hero">
         <div className="hero-copy">
@@ -91,16 +108,27 @@ export default async function Home() {
         <LensArtwork/>
       </header>
       <div key="stats" className="desk-stats">{stats.map(stat=><a key={stat.label} href={"#"+stat.path}><small>{stat.label}</small><strong>{stat.value}</strong><span aria-hidden="true">↗</span></a>)}</div>
-      <div key="queues" className="desk-columns"><section key="tasks" className="panel desk-queue"><h2>{professor?"Needs grading":"Up next"}</h2>
+      <div key="queues" className="desk-columns"><section key="tasks" className="panel desk-queue"><h2>{professor?"Needs grading":"Needs your attention"}</h2>
         {tasks.length ? <ul>{tasks.slice(0,5).map(task=><li key={task.assignment.id}>
           <a href={taskLink(task)}>
             <div><small>{courses.find(course => course.id === task.assignment.courseId)?.name}</small><strong>{task.assignment.title}</strong><small>{task.action}</small></div><span aria-hidden="true">→</span>
           </a></li>)}</ul>:<p>{professor?"Nothing to grade.":"You have no open submission or review tasks."}</p>}
       </section><section key="courses" className="panel desk-courses"><h2 key="heading">Your courses</h2>{courses.slice(0,4).map(course=><a key={course.id} href={"/?course=" + encodeURIComponent(course.id) + "#assignments"}><span aria-hidden="true">⌑</span>{course.name}</a>)}
         {!courses.length && <a key="empty" href="#courses">{professor?"Create a course":"Join a course"} →</a>}</section></div>
+      <section className="panel course-progress"><h2>Course progress</h2>
+        {!courses.length && <p>Course progress appears after enrollment.</p>}
+        {courses.map(course => {
+          const items = content.filter(r => r.assignment.courseId === course.id);
+          const done = items.reduce((sum,r) => sum + (professor ? r.submissions.length : Number(!!r.ownSubmission)),0);
+          const total = professor ? items.reduce((sum,r) => sum + r.submissions.length + r.missingStudents.length,0) : items.length;
+          return <a key={course.id} href={"/?course="+encodeURIComponent(course.id)+"#assignments"}><div><strong>{course.name}</strong><small>{done} / {total} submissions</small></div><progress aria-label={course.name + " submission progress"} value={done} max={total || 1}/></a>;
+        })}{!professor && !!required && <p>{completed} of {required} required peer reviews completed across your courses.</p>}
+      </section>
+      <section className="panel desk-queue activity-list"><h2>Recent activity</h2>{activity.length ? <ul>{activity.map((entry,i) =>
+        <li key={i}><a href={"/?assignment="+encodeURIComponent(entry.assignment.id)+"#assignments"}><div><small>{entry.label}</small><strong>{entry.assignment.title}</strong></div><time dateTime={entry.date}>{entry.date.slice(0,10)}</time></a></li>)}</ul> : <p>Submissions and feedback will appear here.</p>}</section>
     </div>}
     grades={<GradesList rows={content} courses={courses} professor={professor}/>}
-    courses={<div className="workspace-tools"><CourseManager key="courses" courses={courses} professor={professor}/>
+    courses={<div className="workspace-tools"><CourseManager rosters={Object.fromEntries(rosters)} key="courses" courses={courses} professor={professor}/>
       {professor && courses.length>0 && <details key="creation" className="create-sheet"><summary>Create assignment</summary><CreateAssignmentForm courses={courses}/></details>}</div>}
     assignments={<AssignmentSection assignments={content} professor={professor} runnerAvailable={Boolean(process.env.JUDGE0_URL)} initialNow={Date.now()}/>}
     feedback={!professor && <FeedbackInbox groups={content.flatMap(row => row.receivedReviews.length && row.ownSubmission ? [{

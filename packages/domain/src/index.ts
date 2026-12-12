@@ -8,6 +8,11 @@ export { getReviewHintCode } from "./reviews";
 export { createAssignment, listAssignments, getAssignment } from "./assignments";
 export { getSubmissionDraft, saveSubmissionDraft, createSubmission, listFeedbackCoverage, listSubmissions, listReviewCandidates, getSubmission } from "./submissions";
 export { markFeedbackRead, releaseReview, createReview, startReview, updateReview, listReviews, listMyReviews, getReview } from "./reviews";
-export { createCourse, listCourses, joinCourse, listCourseStudents, rotateJoinCode } from "./courses";
+export { createCourse, listCourses, joinCourse, removeCourseStudent, listCourseStudents, rotateJoinCode } from "./courses";
 
 export { saveGrade, getPublishedGrade, type PublishedGrade } from "./assessment";
+
+export { assignPeerReviews } from "./allocate";
+export { listRevisions, reviseSubmission } from "./revisions";
+
+export { getNotifications, readNotifications } from "./notifications";

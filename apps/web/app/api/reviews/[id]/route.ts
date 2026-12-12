@@ -35,3 +35,14 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     return new Response(null, { status: 204 });
   } catch (error) { return errorResponse(error, "review write", startedAt); }
 }
+
+export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const user = await currentUserId();
+    const { revision, reviewerId } = await req.json();
+    if (!Number.isInteger(revision) || revision < 0 || typeof reviewerId !== "string" || !reviewerId)
+      return Response.json({ error: { code: "VALIDATION_ERROR", message: "Choose a replacement reviewer." } }, { status: 400 });
+    await releaseReview(user, (await params).id, revision, reviewerId);
+    return new Response(null, { status: 204 });
+  } catch (error) { return errorResponse(error, "reassign review"); }
+}

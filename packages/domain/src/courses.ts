@@ -145,3 +145,9 @@ export async function rotateJoinCode(userId: string, courseId: string) {
   }
   throw new Error("Could not generate a unique join code");
 }
+
+export async function removeCourseStudent(userId: string, courseId: string, studentId: string) {
+  requireRole(await requireViewer(userId), "PROFESSOR");
+  const result = await prisma.courseEnrollment.deleteMany({ where: { courseId, studentId, course: { professorId: userId } } });
+  if (!result.count) throw notFound("Enrollment");
+}

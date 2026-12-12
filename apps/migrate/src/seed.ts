@@ -7,7 +7,7 @@ async function main() {
     throw new Error("Demo accounts must not be seeded in production.");
   }
   await seedDemoData();
-  console.log("seed: ready — prof, student-a, student-b (password: 123); Demo Course with three assignments and two review-practice submissions. Existing reviews are preserved.");
+  console.log("Demo ready. Open CodeLens and follow the student and professor walkthrough in README.md.");
 }
 
 main()

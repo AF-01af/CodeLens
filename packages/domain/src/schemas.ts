@@ -24,6 +24,7 @@ export const CreateAssignment = z
   .object({
     courseId: z.string().min(1),
     rubric: Rubric.optional(),
+    requiredReviews: z.number().int().min(1).max(3).optional(),
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().min(1),
     dueDate: z.coerce.date(),
@@ -63,6 +64,12 @@ export const CreateSubmission = z.object({
   language: Language.optional(), revision: z.number().int().nonnegative().optional(),
 });
 export type CreateSubmissionInput = z.infer<typeof CreateSubmission>;
+
+export const ReviseSubmission = z.object({
+  code: z.string().min(1).max(200_000), note: z.string().trim().min(1).max(1000),
+  previousVersion: z.number().int().positive(),
+});
+export type RevisionInput = z.infer<typeof ReviseSubmission>;
 
 export const RunCode = z.object({
   language: z.enum(["C", "C++", "Java", "Python", "JavaScript", "TypeScript"]),

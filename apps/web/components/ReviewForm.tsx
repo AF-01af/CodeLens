@@ -150,16 +150,6 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  async function release() {
-    if (!window.confirm("Release this review slot? Your last saved draft will be archived and any unsaved edits will be lost.")) return;
-    setStatus({ kind: "saving" });
-    try {
-      const res = await fetch(`/api/reviews/${reviewId}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision }) });
-      if (!res.ok) { setStatus(failureFor(res.status, (await res.json()).error.message)); return; }
-      setDirty(false); router.replace("/"); router.refresh();
-    } catch { setStatus({ kind: "retryable", message: "Could not confirm release. Reload to check." }); }
-  }
-
   if (status.kind === "done") {
     return <div role="status">Review submitted.<p>{content}</p><LineNotes notes={comments} code={code} /></div>;
   }
@@ -250,7 +240,6 @@ export function ReviewForm({ initialReview, code, anchor }: { initialReview: Sav
           {status.kind === "submitting" ? "Submitting..." : "Submit review"}
         </button>
       </div>
-      <details className="review-options"><summary>Review options</summary><button type="button" disabled={busy} onClick={release}>Release review slot</button></details>
     </form>
   );
 }

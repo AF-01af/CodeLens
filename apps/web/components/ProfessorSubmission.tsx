@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { getSubmission, listReviews, listFeedbackCoverage, RubricData } from "@project/domain";
+import { RevisionHistory } from "./RevisionHistory";
 import { CodeViewer } from "./CodeViewer";
 import { LineNotes } from "./LineNotes";
 import { GradeForm } from "./GradeForm";
@@ -38,7 +39,8 @@ export function ProfessorSubmission({ row, rubric }: { row: Awaited<ReturnType<t
         </div>
         {/* Two columns when there is room, stacked on narrow screens. */}
         <div className="grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(18rem,100%),1fr))]">
-        <div className="min-w-0 space-y-2"><CodeViewer code={detail.submission.code} label="Student submitted code"/>
+        <div className="min-w-0 space-y-2"><CodeViewer code={detail.submission.code} label="Original submission"/>
+        <RevisionHistory key={row.id} id={row.id} original={detail.submission.code} canRevise={false}/>
         {detail.reviews.map(r => <blockquote key={r.id}><p>{r.content}</p><LineNotes notes={r.comments} code={detail.submission.code}/></blockquote>)}
         </div>
         <div className="min-w-0">{rubric.length

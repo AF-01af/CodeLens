@@ -29,6 +29,7 @@ export async function findVisibleSubmission(viewer: Viewer, id: string) {
   const submission = await prisma.submission.findFirst({
     where: {
       id,
+      ...(viewer.role === "STUDENT" ? { assignment: { course: { enrollments: { some: { studentId: viewer.id } } } } } : {}),
       OR: [
         { userId: viewer.id },
         { assignment: { professorId: viewer.id } },
@@ -101,17 +102,16 @@ export async function listSubmissions(userId: string, assignmentId: string) {
 export async function listFeedbackCoverage(userId: string, assignmentId: string) {
   const viewer = await requireViewer(userId);
   requireRole(viewer, "PROFESSOR");
-  await findVisibleAssignment(viewer, assignmentId);
+  const assignment = await findVisibleAssignment(viewer, assignmentId);
   const rows = await prisma.submission.findMany({
-    where: { assignmentId, assignment: { professorId: viewer.id } },
+    where: { assignmentId, assignment: { professorId: viewer.id }, user: { enrollments: { some: { courseId: assignment.courseId } } } },
     select: {
       id: true, userId: true, submittedAt: true,
       grade: { select: { scores: true, feedback: true, _count: { select: { publications: true } } } },
       user: { select: { name: true, username: true, reviewsGiven: { where: { assignmentId }, select: { review: { select: { status: true, updatedAt: true } } } } } },
       _count: { select: { pairings: { where: { review: { status: "DRAFT" } } } } },
       pairings: {
-        where: { review: { status: "SUBMITTED" } },
-        select: { review: { select: { id: true } } },
+        select: { reviewerId: true, review: { select: { id: true, status: true, revision: true } } },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -125,7 +125,9 @@ export async function listFeedbackCoverage(userId: string, assignmentId: string)
     lastActivity: new Date(Math.max(row.submittedAt.getTime(), ...row.user.reviewsGiven.map(p => p.review?.updatedAt.getTime() ?? 0))).toISOString(),
     studentName: row.user.username ?? row.user.name, displayName: row.user.name,
     inProgress: row._count.pairings,
-    reviews: row.pairings.flatMap(pair => pair.review ? [pair.review] : []),
+    reviewerIds: row.pairings.map(p => p.reviewerId),
+    pendingReviews: row.pairings.flatMap(p => p.review?.status === "DRAFT" ? [{ id: p.review.id, revision: p.review.revision, reviewerId: p.reviewerId }] : []),
+    reviews: row.pairings.flatMap(pair => pair.review?.status === "SUBMITTED" ? [{ id: pair.review.id }] : []),
   }));
 }
 
@@ -145,7 +147,7 @@ export async function listReviewCandidates(userId: string, assignmentId: string)
   const rows = await prisma.submission.findMany({
     where: {
       assignmentId,
-      userId: { not: viewer.id },
+      userId: { not: viewer.id }, user: { enrollments: { some: { courseId: assignment.courseId } } },
       pairings: { none: { reviewerId: viewer.id } },
     },
     select: { id: true, submittedAt: true, pairings: { where: { review: { status: "SUBMITTED" } }, select: { id: true } }, _count: { select: { pairings: true } } },

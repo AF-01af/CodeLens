@@ -97,6 +97,7 @@ export async function createReview(userId: string, submissionId: string, input: 
       const pairing = await tx.reviewPairing.create({
         data: { assignmentId: submission.assignmentId, submissionId, reviewerId: viewer.id },
       });
+      if (input.status === "SUBMITTED") await tx.notification.create({ data: { userId: submission.userId, assignmentId: submission.assignmentId, message: "New peer feedback" } });
       return tx.review.create({
         data: { pairingId: pairing.id, content: input.content, status: input.status },
         include: withPairing,
@@ -194,7 +195,7 @@ export async function updateReview(userId: string, id: string, input: PatchRevie
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT r.id FROM "Review" r JOIN "ReviewPairing" p ON p.id = r."pairingId" WHERE r.id = ${id} AND p."reviewerId" = ${viewer.id} FOR UPDATE OF r`;
     const review = await tx.review.findFirst({
-      where: { id, pairing: { reviewerId: viewer.id } },
+      where: { id, pairing: { reviewerId: viewer.id, assignment: { course: { enrollments: { some: { studentId: userId } } } } } },
       include: { pairing: { include: { assignment: true, submission: true } } },
     });
     if (!review) throw notFound("Review");
@@ -215,6 +216,7 @@ export async function updateReview(userId: string, id: string, input: PatchRevie
       await tx.lineComment.deleteMany({ where: { reviewId: id } });
       if (input.comments.length) await tx.lineComment.createMany({ data: input.comments.map(c => ({ ...c, reviewId: id })) });
     }
+    if (input.status === "SUBMITTED") await tx.notification.create({ data: { userId: submission.userId, assignmentId: assignment.id, message: "New peer feedback" } });
     return toReview(viewer, await tx.review.findUniqueOrThrow({ where: { id }, include: withPairing }));
   });
 }
@@ -245,7 +247,7 @@ export async function listMyReviews(userId: string, assignmentId: string) {
   requireRole(viewer, "STUDENT");
 
   const rows = await prisma.reviewPairing.findMany({
-    where: { assignmentId, reviewerId: viewer.id, review: { isNot: null } },
+    where: { assignmentId, assignment: { course: { enrollments: { some: { studentId: userId } } } }, reviewerId: viewer.id, review: { isNot: null } },
     include: {
       review: { select: { id: true, status: true } },
       submission: { select: { submittedAt: true } },
@@ -265,6 +267,7 @@ export async function getReview(userId: string, id: string) {
   const review = await prisma.review.findFirst({
     where: {
       id,
+      ...(viewer.role === "STUDENT" ? { pairing: { assignment: { course: { enrollments: { some: { studentId: userId } } } } } } : {}),
       OR: [
         { pairing: { reviewerId: viewer.id } },
         { status: "SUBMITTED", pairing: { submission: { userId: viewer.id } } },
@@ -278,18 +281,34 @@ export async function getReview(userId: string, id: string) {
 }
 
 export async function markFeedbackRead(userId: string, id: string) {
-  const where = { id, status: "SUBMITTED", pairing: { submission: { userId } } };
+  const where = { id, status: "SUBMITTED", pairing: { assignment: { course: { enrollments: { some: { studentId: userId } } } }, submission: { userId } } };
   const result = await prisma.review.updateMany({ where: { ...where, readAt: null }, data: { readAt: new Date() } });
   if (!result.count && !await prisma.review.count({ where })) throw notFound("Feedback");
 }
 
-export async function releaseReview(userId: string, id: string, revision: number) {
+export async function releaseReview(userId: string, id: string, revision: number, replacementId?: string) {
+  requireRole(await requireViewer(userId), "PROFESSOR");
   return prisma.$transaction(async tx => {
-    const row = await tx.review.findFirst({ where: { id, pairing: { reviewerId: userId } }, include: withPairing });
+    const row = await tx.review.findFirst({ where: { id, pairing: { assignment: { professorId: userId } } },
+      include: { comments: withPairing.comments, pairing: { include: { assignment: true, submission: true } } } });
     if (!row) throw notFound("Review");
+    const { assignment, submission, reviewerId } = row.pairing;
+    await tx.$queryRaw`SELECT id FROM "Submission" WHERE id = ${submission.id} FOR UPDATE`;
+    if (assignment.reviewDueDate.getTime() <= Date.now()) throw new DomainError(409, "ASSIGNMENT_CLOSED", "The review deadline has passed.");
+    if (replacementId !== undefined) {
+      const eligible = await tx.submission.findFirst({ where: { assignmentId: assignment.id, userId: replacementId,
+        user: { role: "STUDENT", enrollments: { some: { courseId: assignment.courseId } } } } });
+      const paired = await tx.reviewPairing.count({ where: { submissionId: submission.id, reviewerId: replacementId } });
+      if (!eligible || replacementId === submission.userId || paired) throw new DomainError(409, "INELIGIBLE_REVIEWER", "Choose another enrolled submitter who has not reviewed this code.");
+    }
     const deleted = await tx.review.deleteMany({ where: { id, status: "DRAFT", revision } });
     if (!deleted.count) throw new DomainError(409, "STALE_DRAFT", "This review changed. Reload before releasing it.");
-    await tx.releasedReview.create({ data: { id, submissionId: row.pairing.submissionId, reviewerId: userId, content: row.content, comments: row.comments } });
+    await tx.releasedReview.create({ data: { id, submissionId: submission.id, reviewerId, content: row.content, comments: row.comments } });
     await tx.reviewPairing.delete({ where: { id: row.pairingId } });
+    if (replacementId !== undefined) {
+      await tx.reviewPairing.create({ data: { assignmentId: assignment.id, submissionId: submission.id, reviewerId: replacementId,
+        review: { create: { status: "DRAFT", content: "" } } } });
+      await tx.notification.create({ data: { userId: replacementId, assignmentId: assignment.id, message: "Peer review assigned" } });
+    }
   });
 }

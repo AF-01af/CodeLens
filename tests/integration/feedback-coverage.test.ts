@@ -27,7 +27,9 @@ it("keeps drafts private and tracks both students through a complete exchange", 
     const author = students[1 - index];
     const [candidate] = await domain.listReviewCandidates(reviewer, assignment);
     const abandoned = await domain.startReview(reviewer, candidate.id);
-    await domain.releaseReview(reviewer, abandoned.id, abandoned.revision);
+    await expect(domain.releaseReview(reviewer, abandoned.id, abandoned.revision, author)).rejects.toMatchObject({ code: "FORBIDDEN_ROLE" });
+    await expect(domain.releaseReview("demo-user", abandoned.id, abandoned.revision, author)).rejects.toMatchObject({ code: "INELIGIBLE_REVIEWER" });
+    await domain.releaseReview("demo-user", abandoned.id, abandoned.revision);
     expect(await domain.listReviewCandidates(reviewer, assignment)).toMatchObject([{ id: candidate.id }]);
     const draft = await domain.startReview(reviewer, candidate.id);
     const content = "How does count handle a missing words argument?";

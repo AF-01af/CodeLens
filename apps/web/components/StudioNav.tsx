@@ -23,6 +23,6 @@ export function StudioNav({professor}:{professor:boolean}) {
     sync(); window.addEventListener("hashchange",sync);window.addEventListener("popstate",sync);
     return ()=>{window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync)};
   },[professor]);
-  return <nav aria-label="Workspace sections" className="studio-nav">{(Object.keys(sections) as Section[]).filter(key=>key!=="feedback"||!professor).map(key=><a href={"#"+key} key={key} data-section={key} aria-current={active===key?"page":undefined}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round"><path d={sections[key][1]}/></svg>{sections[key][0]}</a>)}</nav>;
+  return <nav aria-label="Workspace sections" className="studio-nav">{(Object.keys(sections) as Section[]).filter(key=>key!=="feedback"||!professor).map(key=><a href={"#"+key} key={key} data-section={key} aria-label={sections[key][0]} title={sections[key][0]} aria-current={active===key?"page":undefined}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round"><path d={sections[key][1]}/></svg><span>{sections[key][0]}</span></a>)}</nav>;
 }

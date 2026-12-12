@@ -8,8 +8,8 @@ export async function POST(request: Request) {
   const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body?.password === "string" ? body.password : "";
-  if (name.length < 2 || name.length > 100 || !/^[a-z0-9._-]{3,30}$/.test(username) || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8 || password.length > 128) {
-    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Enter a name, valid email, username (3–30 characters), and password (8–128 characters)." } }, { status: 400 });
+  if (name.length < 2 || name.length > 100 || !/^[a-z0-9._-]{3,30}$/.test(username) || !/^\S+@\S+\.\S+$/.test(email) || !password) {
+    return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "Enter a name, valid email, username (3–30 characters), and a password." } }, { status: 400 });
   }
   try {
     const user = await prisma.user.create({

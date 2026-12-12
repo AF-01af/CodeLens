@@ -46,3 +46,5 @@ Students can write and inspect code directly in CodeLens with room for multiple 
 Save draft writes source, language and a revision to the student's assignment in PostgreSQL. Signing into the same deployment restores that draft on another device. The server rejects stale revisions and late writes. Submit atomically records the immutable source and language and removes the draft. Opening a closed assignment still shows its saved text. Old final submissions have an unknown language.
 
 The workspace loads the assignment browser on the first assignment visit and keeps it mounted while the student visits other workspace sections. A narrow screen presents assignment choices behind the Choose assignment button. The overview links directly to a review when the next action is Resume review.
+
+At the submission deadline, the editor and submission controls are replaced by an overdue notice. Any draft on screen remains available to read and copy.

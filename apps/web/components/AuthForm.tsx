@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-export function AuthForm({ destination = "/" }: { destination?: string }) {
+export function AuthForm({ destination = "/", initialRegister = false }: { destination?: string; initialRegister?: boolean }) {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [visiblePassword, setVisiblePassword] = useState(false);
-  const [registering, setRegistering] = useState(false);
+  const [registering, setRegistering] = useState(initialRegister);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -30,13 +32,12 @@ export function AuthForm({ destination = "/" }: { destination?: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4"><h2 className="desk-title">{registering ? "Create an account" : "Log in"}</h2>
+    <form method="post" action="/api/auth/login" onSubmit={submit} className="grid gap-4"><h2 className="desk-title">{registering ? "Create an account" : "Log in"}</h2>
       {registering && <label className="grid gap-1 text-sm font-medium">Full name<input required name="name" minLength={2} maxLength={100} autoComplete="name" className="rounded border border-neutral-300 px-3 py-2" /></label>}
       {registering && <label className="grid gap-1 text-sm font-medium">Email<input required name="email" type="email" autoComplete="email" className="rounded border border-neutral-300 px-3 py-2" /></label>}
       <label className="grid gap-1 text-sm font-medium">Username<input required name="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={30} autoComplete="username" className="rounded border border-neutral-300 px-3 py-2" /></label>
-      <div className="password-field"><label htmlFor="account-password">Password</label><div><input id="account-password" required name="password" type={visiblePassword ? "text" : "password"} minLength={registering ? 8 : 1} maxLength={128} autoComplete={registering ? "new-password" : "current-password"} className="rounded border border-neutral-300 px-3 py-2" /><button type="button" aria-pressed={visiblePassword} onClick={() => setVisiblePassword(!visiblePassword)}>{visiblePassword ? "Hide" : "Show"}</button></div></div>
-      {registering && <p className="field-hint">Use at least 8 characters for your password.</p>}
-      <button disabled={busy} className="rounded bg-indigo-700 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? "Please wait…" : registering ? "Create student account" : "Log in"}</button>
+      <div className="password-field"><label htmlFor="account-password">Password</label><div><input id="account-password" required name="password" type={visiblePassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} className="rounded border border-neutral-300 px-3 py-2" /><button type="button" aria-pressed={visiblePassword} onClick={() => setVisiblePassword(!visiblePassword)}>{visiblePassword ? "Hide" : "Show"}</button></div></div>
+      <button disabled={!ready || busy} className="rounded bg-indigo-700 px-4 py-2 font-medium text-white disabled:opacity-50">{busy ? "Please wait…" : registering ? "Create student account" : "Log in"}</button>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button type="button" className="text-sm text-blue-800 underline" disabled={busy} onClick={() => { setVisiblePassword(false); setRegistering(!registering); setError(""); }}>
         {registering ? "Already have an account? Log in" : "New student? Create an account"}

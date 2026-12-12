@@ -40,6 +40,7 @@ export function CreateAssignmentForm({ courses }: { courses: { id: string; name:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           courseId: form.get("courseId"),
+          requiredReviews: Number(form.get("requiredReviews")),
           title: form.get("title"),
           description: form.get("description"),
           dueDate: dueDate.toISOString(),
@@ -82,6 +83,7 @@ export function CreateAssignmentForm({ courses }: { courses: { id: string; name:
         setPreview(values.getAll("criterion").map((label,i) => label + " · " + (values.getAll("points")[i] || "0") + " points · " + values.getAll("criterionDescription")[i]));
       }}>Preview rubric</button>
       {preview.length > 0 && <ul aria-label="Rubric preview">{preview.map((item,i) => <li key={i}>{item}</li>)}</ul>}</div>}
+      <label className="grid gap-1 text-sm">Required reviews per student<select name="requiredReviews" defaultValue="1">{[1,2,3].map(n => <option key={n}>{n}</option>)}</select></label>
       <label className="grid gap-1 text-sm">Peer reviews due (optional)<input type="datetime-local" name="reviewDueDate"/></label>
       <label className="grid gap-1 text-sm">Title<input required name="title" maxLength={200} className="rounded border border-neutral-300 px-3 py-2" /></label>
       <label className="grid gap-1 text-sm">Instructions<textarea required name="description" rows={3} className="rounded border border-neutral-300 px-3 py-2" /></label>
@@ -219,26 +221,32 @@ export function SubmissionForm({
     }
   }
 
+  if (deadlinePassed) {
+    return <div className="mt-4">
+      <p role="status" className="text-sm font-medium text-red-700">This assignment is overdue. Submissions are closed.</p>
+      {code && <details><summary>View your draft</summary><pre className="overflow-auto whitespace-pre-wrap">{code}</pre></details>}
+    </div>;
+  }
+
   return (
     <form data-unsaved={dirty} onSubmit={submit} className="mt-4 grid gap-3 rounded-lg bg-neutral-50 p-4">
-      <SubmissionEditor code={code} onChange={setCode} readOnly={busy || runBusy || deadlinePassed} language={language} onLanguageChange={setLanguage} />
+      <SubmissionEditor code={code} onChange={setCode} readOnly={busy || runBusy} language={language} onLanguageChange={setLanguage} />
       <div className="flex items-center gap-3">
-        <button type="button" disabled={busy || deadlinePassed} onClick={saveDraft} className="rounded border px-3 py-2">Save draft</button>
+        <button type="button" disabled={busy} onClick={saveDraft} className="rounded border px-3 py-2">Save draft</button>
         <span role="status">{saved && saved.code === code && saved.language === language ? "Saved " + new Date(saved.updatedAt).toLocaleString() : "Unsaved draft"}</span>
       </div>
       {runnerAvailable && <details className="runner-panel">
         <summary>Run your code</summary>
         <p className="mt-2 text-sm">Run this draft in the configured code sandbox. Your code and input are sent to that service. Running does not submit or grade your work.</p>
         <label className="mt-3 grid gap-1 text-sm">Program input (optional)<textarea disabled={runBusy} value={stdin} onChange={(event) => setStdin(event.target.value)} maxLength={4000} rows={2} className="rounded border border-neutral-300 bg-white p-2 font-mono" /></label>
-        <button type="button" disabled={runBusy || deadlinePassed} onClick={() => void runCode()} className="mt-3 rounded border border-indigo-700 px-4 py-2 text-indigo-800 disabled:opacity-50">{runBusy ? "Running…" : "Run code"}</button>
+        <button type="button" disabled={runBusy} onClick={() => void runCode()} className="mt-3 rounded border border-indigo-700 px-4 py-2 text-indigo-800 disabled:opacity-50">{runBusy ? "Running…" : "Run code"}</button>
         {runError && <p role="alert" className="mt-2 text-sm text-red-700">{runError}</p>}
         {runResult && <div role="status" className="mt-3 text-sm"><strong>{runResult.status}</strong><pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-neutral-950 p-3 text-neutral-100">{[["Compiler output",runResult.compileOutput],["Standard output",runResult.stdout],["Standard error",runResult.stderr]].filter(([,value]) => value).map(([label,value]) => label + "\n" + value).join("\n") || "Program finished without output."}</pre></div>}
       </details>}
       <p className="text-sm">Submitting locks this version for peer review.</p>
-      <button disabled={busy || deadlinePassed} className="w-fit rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{deadlinePassed ? "Submission closed" : busy ? "Submitting…" : "Submit code"}</button>
+      <button disabled={busy} className="w-fit rounded bg-indigo-700 px-4 py-2 text-white disabled:opacity-50" type="submit">{busy ? "Submitting…" : "Submit code"}</button>
       {stale && <button type="button" onClick={() => window.location.reload()}>Load the server copy</button>}
-      {deadlinePassed && <p role="status" className="text-sm font-medium text-red-700">This assignment is overdue. Submissions are closed.</p>}
-      {message && !deadlinePassed && <p aria-live="polite" className="text-sm text-neutral-700">{message}</p>}
+      {message && <p aria-live="polite" className="text-sm text-neutral-700">{message}</p>}
     </form>
   );
 }

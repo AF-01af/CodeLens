@@ -6,27 +6,7 @@ A peer code review platform for computer science courses: students submit code, 
 
 ## What it does
 
-Today:
-
-- Professors create assignments; students submit code once per assignment, before the due date ([spec](docs/specs/review/peer-review-api.md))
-- Students review a classmate's submission; the author sees the review without the reviewer's name ([spec](docs/specs/review/peer-review-api.md))
-- Reviewers can ask the optional AI assistant about syntax or request a hint while writing a draft ([spec](docs/specs/review/ai-hints.md)). Classroom setup works with the supplied team key through the generate station; an optional separate code key selects the code station. Credentials stay on the server.
-
-Planned (not built yet): inline comments on code, rubrics, automatic anonymous reviewer pairing, AI shadow reviews run by the background worker, human vs AI comparison, reviewer profiles, professor grading.
-
-## How it works
-
-1. A professor creates an assignment and review rubric.
-2. Students submit their code.
-3. CodeLens assigns each submission to one or more student reviewers.
-4. Students review the code without seeing AI feedback.
-5. AI independently reviews the same submission in the background.
-6. CodeLens groups similar findings from humans and AI.
-7. The professor confirms which findings are valid.
-8. Reviewer profiles are updated based on what each reviewer found, missed, or incorrectly flagged.
-9. Future review assignments can use these profiles instead of relying only on random pairing.
-
-Steps 1, 2 and 4 work through the API today. The rest are on the roadmap.
+Professors create courses, publish assignments, allocate peer reviews, check participation, export CSVs, and grade against a rubric. Students join with a code, save drafts, submit code, review classmates anonymously, and revise after feedback. Original code stays attached to its line comments. Optional AI hints are requested explicitly by the reviewer.
 
 ## Tech stack
 
@@ -57,13 +37,17 @@ CodeLens/
 ├── packages/
 │   ├── db/           # Prisma schema, SQL migrations, Prisma client
 │   ├── domain/       # Zod schemas + queries used by the web app (and their tests)
-│   ├── auth/         # current-user helper (dev stub until real auth)
+│   ├── auth/         # password hashing and signed sessions
 │   ├── services/     # Azure blob/queue clients (Azurite locally)
 │   └── log/          # shared pino logger
 ├── tests/integration # repo-level PGlite smoke test
 ├── docs/             # specs, ADRs, runbooks, postmortems
 └── .github/          # CI workflow, issue and PR templates
 ```
+
+## Present the demo
+
+From the repository root, run `pnpm demo` and open [the local presentation workspace](http://localhost:3100). It starts a separate temporary PostgreSQL database, applies migrations, and seeds a fresh classroom on every launch. Press Ctrl+C to end the rehearsal. Your usual development database is preserved. On a new checkout, run `pnpm install` and `pnpm prisma:generate` first.
 
 ## Run it locally
 
@@ -78,14 +62,23 @@ pnpm dev                 # web + worker + local Postgres + Azurite
 In a second terminal, with `pnpm dev` still running:
 
 ```bash
-pnpm db:seed             # demo logins, course, three assignments, sample submissions
+pnpm db:seed             # local demo accounts and classroom examples
 ```
 
 Check it worked: open `http://localhost:3000/api/health`. It should return `{"status":"ok","db":"ok"}`.
 
-The app is at `http://localhost:3000`. Sign in with `prof`, `student-a`, or `student-b` (password `123` for all three), or register as a student. Both demo students are enrolled in Demo Course. Open **Array statistics — review practice** to review the other student’s sample code and try the AI assistant. **Word frequency — submission practice** starts empty for testing the editor; **Input validation — overdue example** demonstrates closed submissions. Rerunning the seed refreshes demo credentials and assignment deadlines while preserving submissions, reviews, and grades. The course API supports creating courses, joining with a code, and rotating a course code. The selected session is stored in an HTTP-only cookie. The [API spec](docs/specs/review/peer-review-api.md#verify) has a full curl walkthrough.
+Open [CodeLens](http://localhost:3000), choose **Sign in**, and use the following local demo accounts. The password is `123`. On a fresh demo:
 
-If the database gets into a bad state: stop `pnpm dev`, run `pnpm db:reset`, start `pnpm dev` again, then re-seed.
+| Account | What to show |
+| --- | --- |
+| student-a | In **Find the average**, resume the draft review on Student B’s source. Submit it. In **Balanced brackets**, continue the saved Python draft and submit it. **Shopping cart total** shows the original, version 2, and a published 10/10. |
+| student-b | Open **Feedback** to see Student A’s submitted review, then open **Find the average** and choose **Revise after feedback**. The cart grade is still private. **FizzBuzz** shows a missed deadline. |
+| prof | Open **Balanced brackets** to compare submissions with the roster, assign peer reviews, filter for students awaiting feedback, and export participation. Open **Shopping cart total** to compare a published grade with a private draft. |
+| student-c | This student has submitted **Balanced brackets** in **Data Structures Lab · Demo**. After A submits, sign in as prof and click **Assign peer reviews**. Under **Reassign a peer review**, change B reviewing A to C reviewing A. |
+
+**Palindrome checker** is open for a fresh submission. The demo seed refreshes deadlines on its five lessons and preserves existing work. Use a separate local database for a pristine walkthrough. A conflicting account stops the seed before it changes any records.
+
+Keep the terminal running `pnpm dev` open while you seed and present. The database starts alongside the web app.
 
 ## Tests and checks
 

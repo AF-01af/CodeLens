@@ -9,6 +9,8 @@ import type {
   listReviews,
   listSubmissions,
 } from "@project/domain";
+import { Participation } from "./Participation";
+import { RevisionHistory } from "./RevisionHistory";
 import { ProfessorSubmission } from "./ProfessorSubmission";
 import { LineNotes } from "./LineNotes";
 import { CodeViewer } from "@/components/CodeViewer";
@@ -95,7 +97,7 @@ export function AssignmentBrowser({
         <h2 className="text-lg font-semibold">
           {professor ? "Your assignments" : "Course assignments"}
         </h2>
-        {!professor && <p className="mt-1 text-sm text-neutral-600"></p>}
+
         {courseId && <button type="button" className="mt-2 text-sm underline" onClick={() => { setCourseId(""); setParam("course",""); }}>Showing one course. Show all</button>}
         {assignments.length > 0 && <div className="assignment-filters">
           <label htmlFor="assignment-search">Find an assignment</label>
@@ -115,7 +117,7 @@ export function AssignmentBrowser({
         ) : (
           <ul className="mt-4 space-y-2">
             {filtered.map(({ assignment, draft, ownSubmission, receivedReviews, candidates, myReviews, submissions }) => {
-              const isSelected = selected?.assignment.id === assignment.id;
+              const isSelected = selectedId === assignment.id;
               const submissionClosed = overdue(assignment.dueDate);
               const reviewClosed = overdue(assignment.reviewDueDate);
               return (
@@ -138,7 +140,7 @@ export function AssignmentBrowser({
                       {reviewClosed ? "Reviews closed" : submissionClosed ? "Review period" : `Submissions due ${dateFormat.format(new Date(assignment.dueDate))}`}
                     </span>
                     <small>{professor ? (assignment.rubric.length ? submissions.filter(row => !row.published).length : 0) + " to grade" :
-                      myReviews.some(r => r.status === "DRAFT") ? "Resume review" : !ownSubmission && !submissionClosed ? (draft ? "Continue saved submission" : "Start submission") : candidates.length ? "Choose a peer submission" : ownSubmission ? "View submitted work" : "Submissions closed"}
+                      !reviewClosed && myReviews.some(r => r.status === "DRAFT") ? "Resume review" : !ownSubmission && !submissionClosed ? (draft ? "Continue saved submission" : "Start submission") : candidates.length && myReviews.filter(r => r.status === "SUBMITTED").length < assignment.requiredReviews ? "Choose a peer submission" : ownSubmission ? "View submitted work" : "Submissions closed"}
                       {receivedReviews.some(r => !r.readAt) && " · New feedback"}</small>
                   </button>
                 </li>
@@ -167,7 +169,7 @@ export function AssignmentBrowser({
                   ["Peer reviews due", selected.assignment.reviewDueDate],
                 ] as const).map(([label, date]) => (
                   <div key={label}>
-                    <dt>{label}{overdue(date) && <span>Closed</span>}</dt>
+                    <dt>{label}{overdue(date) && <span>Past due</span>}</dt>
                     <dd><time dateTime={date}>{deadlineFormat.format(new Date(date))}</time></dd>
                   </div>
                 ))}
@@ -176,7 +178,8 @@ export function AssignmentBrowser({
 
             {professor ? (
               <div className="border-t border-neutral-200 pt-4">
-                <h4 className="font-medium">Students</h4>
+                <Participation key={selected.assignment.id} assignmentId={selected.assignment.id} submissions={selected.submissions} missing={selected.missingStudents} required={selected.assignment.requiredReviews} closed={overdue(selected.assignment.reviewDueDate)}/>
+                <h4 className="font-medium mt-5">Inspect and grade submissions</h4>
                 {selected.submissions.length + selected.missingStudents.length === 0 && <p className="mt-2 text-sm text-neutral-600">No students enrolled yet.</p>}
                 <div className="mt-3 space-y-3">
                   {selected.submissions.slice(0,limit).map((submission) => (
@@ -205,6 +208,7 @@ export function AssignmentBrowser({
                           <CodeViewer code={selected.ownSubmission.code} label="Your submitted code" />
                         </div>
                       </details>
+                      <RevisionHistory key={selected.ownSubmission.id} id={selected.ownSubmission.id} original={selected.ownSubmission.code} canRevise={!!selected.receivedReviews.length && !selected.published && !overdue(selected.assignment.reviewDueDate)}/>
                       {selected.receivedReviews.length > 0 && (
                         <div className="mt-3 space-y-2">
                           <h5 className="text-sm font-medium">Anonymous peer feedback</h5>
@@ -230,7 +234,7 @@ export function AssignmentBrowser({
                 </section>
 
                 <section>
-                  <h4 className="font-medium">Your peer reviews</h4>
+                  <h4 className="font-medium">Your peer reviews</h4><p>{selected.myReviews.filter(r => r.status === "SUBMITTED").length} of {selected.assignment.requiredReviews} required reviews completed</p>
                   {selected.myReviews.length === 0 ? (
                     <p className="mt-2 text-sm text-neutral-600">You have not started a review for this assignment.</p>
                   ) : (
