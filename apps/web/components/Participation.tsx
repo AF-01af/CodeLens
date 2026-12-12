@@ -30,6 +30,16 @@ export function Participation({ assignmentId, submissions, missing, required, cl
     } catch { setMessage("Could not confirm assignment. You can safely try again."); }
     finally { setBusy(false); }
   }
+  async function release(id: string, revision: number) {
+    if (!window.confirm("Release this draft? It will be archived and the review slot freed.")) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/reviews/" + id, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision }) });
+      setMessage(res.ok ? "Review slot released." : (await res.json()).error.message);
+      if (res.ok) router.refresh();
+    } catch { setMessage("Could not confirm the release. Refresh to check."); }
+    finally { setBusy(false); }
+  }
   function exportCSV() {
     const escape = (value: string | number) => {
       const text = String(value);
@@ -45,7 +55,7 @@ export function Participation({ assignmentId, submissions, missing, required, cl
   return <section className="participation"><div className="section-heading"><div><h4>Class participation</h4>
     <p>{submissions.length} of {rows.length} submitted · {rows.filter(r => r.submitted && !r.feedback).length} awaiting peer feedback</p></div>
     <button className="control" disabled={busy || closed || submissions.length < 2} onClick={allocate}>{busy ? "Assigning…" : "Assign peer reviews"}</button></div>
-    {!closed && submissions.some(s => s.pendingReviews.length) && <details><summary>Reassign a peer review</summary>
+    {!closed && submissions.some(s => s.pendingReviews.length) && <details><summary>Manage unfinished reviews</summary>
       {submissions.flatMap(s => s.pendingReviews.map(review => {
         const eligible = submissions.filter(r => r.studentId !== s.studentId && !s.reviewerIds.includes(r.studentId));
         return <form key={review.id} className="table-tools" onSubmit={async e => {
@@ -60,10 +70,11 @@ export function Participation({ assignmentId, submissions, missing, required, cl
           } catch { setMessage("Could not confirm reassignment. Refresh to check."); }
           finally { setBusy(false); }
         }}>
-          <label>{submissions.find(r => r.studentId === review.reviewerId)?.displayName} reviewing {s.displayName} · New reviewer
+          <label>{submissions.find(r => r.studentId === review.reviewerId)?.displayName ?? "Removed student"} reviewing {s.displayName} · New reviewer
             <select name="reviewer" required defaultValue="" disabled={!eligible.length}><option value="">{eligible.length ? "Choose a student" : "No eligible replacement"}</option>
               {eligible.map(r => <option value={r.studentId} key={r.id}>{r.displayName}</option>)}</select></label>
           <button className="control" disabled={busy || !eligible.length}>Reassign review</button>
+          <button type="button" className="control" disabled={busy} onClick={() => release(review.id, review.revision)}>Release</button>
         </form>;
       }))}</details>}
     <div className="table-tools"><input aria-label="Find a student" placeholder="Find a student" value={search} onChange={e => setSearch(e.target.value)}/>
@@ -72,6 +83,6 @@ export function Participation({ assignmentId, submissions, missing, required, cl
     <div className="table-scroll"><table><caption className="sr-only">Assignment participation by student</caption>
       <thead><tr>{["Student","Submission","Reviews done / assigned","Feedback received","Grade","Last activity"].map(t => <th scope="col" key={t}>{t}</th>)}</tr></thead>
       <tbody>{visible.map((r,i) => <tr key={i}><th scope="row">{r.name}</th><td>{r.submitted ? "Submitted" : "Outstanding"}</td><td>{r.completed} / {r.assigned}</td>
-        <td>{r.submitted ? r.feedback || "Awaiting feedback" : "—"}</td><td>{r.grade}</td><td>{r.last ? r.last.slice(0,10) : "—"}</td></tr>)}</tbody></table></div>
+        <td>{r.submitted ? r.feedback || "Awaiting feedback" : "—"}</td><td>{r.grade}</td><td>{r.last ? new Date(r.last).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}</td></tr>)}</tbody></table></div>
     {!visible.length && <p>No students match this view.</p>}<p role="status">{message}</p></section>;
 }

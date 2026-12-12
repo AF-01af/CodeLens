@@ -20,7 +20,7 @@ export async function assignPeerReviews(userId: string, assignmentId: string) {
     // Rotate the starting candidate for each reviewer to balance an empty classroom in one pass.
     for (const [index, reviewer] of rows.entries()) {
       const ordered = [...rows.slice(index + 1), ...rows.slice(0, index)];
-      let count = rows.filter(row => row.pairings.some(p => p.reviewerId === reviewer.userId)).length;
+      let count = await tx.reviewPairing.count({ where: { assignmentId, reviewerId: reviewer.userId } });
       while (count < assignment.requiredReviews) {
         const target = ordered.filter(row => row.userId !== reviewer.userId && row.pairings.length < MAX_REVIEWERS_PER_SUBMISSION &&
           !row.pairings.some(p => p.reviewerId === reviewer.userId)).sort((a,b) => a.pairings.length - b.pairings.length)[0];

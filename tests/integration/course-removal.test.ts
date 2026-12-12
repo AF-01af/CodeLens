@@ -19,6 +19,21 @@ it("restricts removal to the course owner and preserves work across re-enrollmen
   await expect(d.getSubmission(a,work.id)).rejects.toMatchObject({status:404});
   await expect(d.getReview(a,review.id)).rejects.toMatchObject({status:404});
   await expect(d.updateReview(a,review.id,{content:"Changed"})).rejects.toMatchObject({status:404});
+  expect(await prisma.reviewPairing.count({ where: { reviewerId: a, assignment: { courseId: course }, review: { status: "DRAFT" } } })).toBe(0);
+  expect(await prisma.releasedReview.findUnique({ where: { id: review.id } })).not.toBeNull();
   await d.joinCourse(a,{code:"DEMO2026"});
   expect((await d.getSubmission(a,work.id)).code).toBe(work.code);
 },30000);
+
+it("does not assign a second review when the first target was removed", async () => {
+  const d = await import("@project/domain");
+  const { prisma } = await import("@project/db");
+  const s = "demo-stack", prof = "demo-user";
+  const draft = await d.getSubmissionDraft("student-a", s);
+  await d.createSubmission("student-a", s, { code: "pass", revision: draft!.revision });
+  await d.assignPeerReviews(prof, s);
+  await d.removeCourseStudent(prof, "demo-structures", "student-b");
+  await d.assignPeerReviews(prof, s);
+  for (const reviewerId of ["student-a", "student-c"])
+    expect(await prisma.reviewPairing.count({ where: { assignmentId: s, reviewerId } })).toBe(1);
+}, 30000);

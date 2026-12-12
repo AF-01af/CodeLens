@@ -41,4 +41,4 @@ app's feature epic executes it against this contract.
 
 Signed sessions carry an eight-hour expiration checked by the server. Sessions created before the expiration field was introduced require a fresh login. The demo identity switch is opt-in in development and unavailable in production.
 
-Student registration accepts any nonempty password. Sign-in verifies the exact password against its stored hash.
+Student registration requires a password of 8–128 characters. Sign-in verifies the exact password against its stored hash.

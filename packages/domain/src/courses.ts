@@ -148,6 +148,17 @@ export async function rotateJoinCode(userId: string, courseId: string) {
 
 export async function removeCourseStudent(userId: string, courseId: string, studentId: string) {
   requireRole(await requireViewer(userId), "PROFESSOR");
-  const result = await prisma.courseEnrollment.deleteMany({ where: { courseId, studentId, course: { professorId: userId } } });
-  if (!result.count) throw notFound("Enrollment");
+  await prisma.$transaction(async tx => {
+    const result = await tx.courseEnrollment.deleteMany({ where: { courseId, studentId, course: { professorId: userId } } });
+    if (!result.count) throw notFound("Enrollment");
+    const drafts = await tx.reviewPairing.findMany({
+      where: { reviewerId: studentId, assignment: { courseId }, review: { status: "DRAFT" } },
+      include: { review: { include: { comments: { select: { startLine: true, endLine: true, body: true } } } } },
+    });
+    for (const { id, submissionId, review } of drafts) {
+      await tx.releasedReview.create({ data: { id: review!.id, submissionId, reviewerId: studentId, content: review!.content, comments: review!.comments } });
+      await tx.review.delete({ where: { id: review!.id } });
+      await tx.reviewPairing.delete({ where: { id } });
+    }
+  });
 }

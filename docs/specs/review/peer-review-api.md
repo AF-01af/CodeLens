@@ -263,4 +263,4 @@ Run `pnpm test:integration` for the demo walkthrough, revision conflicts, anonym
 
 Only the owning professor can release or reassign a draft review. Reassignment archives the previous draft and gives an eligible replacement a fresh draft before the review deadline.
 
-The course owner can confirm removal of a student from the roster. Removing enrollment revokes student access to course work and preserves records and enrollment in other courses. A valid join code allows re-enrollment.
+The course owner can confirm removal of a student from the roster. Removing enrollment revokes student access to course work and preserves records and enrollment in other courses. Removal also archives the student's unfinished reviews in that course and frees their slots. A valid join code allows re-enrollment.

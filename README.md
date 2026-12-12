@@ -1,6 +1,6 @@
 # CodeLens
 
-A peer code review platform for computer science courses: students submit code, review each other's work, and get feedback from both peers and AI, while professors keep control of assignments and grades.
+A peer code review platform for computer science courses: students submit code and review each other's work, with optional AI hints for reviewers, while professors keep control of assignments and grades.
 
 **Live:** not deployed yet (target: Azure Container Apps, see [deploy spec](docs/specs/deploy.md))
 
@@ -17,7 +17,7 @@ Built on the [CTP C12 starter](https://github.com/CUNYTechPrep/ctp-starter).
 | Web app + API | Next.js (App Router), React, TypeScript, Tailwind. The API is Next.js route handlers under `apps/web/app/api/` |
 | Validation + queries | Zod schemas and Prisma queries in `packages/domain` |
 | Database | PostgreSQL through Prisma. Local dev runs an embedded Postgres; tests use in-memory PGlite |
-| Background worker | `apps/worker`, a separate Node process that polls an Azure Storage queue (Azurite locally). This is where AI reviews and static analysis will run |
+| Background worker | `apps/worker`, a separate Node process that polls an Azure Storage queue (Azurite locally). AI reviews and static analysis are planned, not built |
 | Tests | Vitest |
 | CI | GitHub Actions on every PR: install, Prisma generate, typecheck, test, build |
 | Deploy target | Azure: Container Apps for the web app, Azure Database for PostgreSQL, Azure Storage for blobs and queues |
@@ -74,7 +74,7 @@ Open [CodeLens](http://localhost:3000), choose **Sign in**, and use the followin
 | student-a | In **Find the average**, resume the draft review on Student B’s source. Submit it. In **Balanced brackets**, continue the saved Python draft and submit it. **Shopping cart total** shows the original, version 2, and a published 10/10. |
 | student-b | Open **Feedback** to see Student A’s submitted review, then open **Find the average** and choose **Revise after feedback**. The cart grade is still private. **FizzBuzz** shows a missed deadline. |
 | prof | Open **Balanced brackets** to compare submissions with the roster, assign peer reviews, filter for students awaiting feedback, and export participation. Open **Shopping cart total** to compare a published grade with a private draft. |
-| student-c | This student has submitted **Balanced brackets** in **Data Structures Lab · Demo**. After A submits, sign in as prof and click **Assign peer reviews**. Under **Reassign a peer review**, change B reviewing A to C reviewing A. |
+| student-c | This student has submitted **Balanced brackets** in **Data Structures Lab · Demo**. After A submits, sign in as prof and click **Assign peer reviews**. Under **Manage unfinished reviews**, change B reviewing A to C reviewing A. |
 
 **Palindrome checker** is open for a fresh submission. The demo seed refreshes deadlines on its five lessons and preserves existing work. Use a separate local database for a pristine walkthrough. A conflicting account stops the seed before it changes any records.
 
@@ -120,6 +120,6 @@ CodeLens needs a dedicated [Judge0 CE](https://github.com/judge0/judge0) sandbox
 
 Start the app and seed the demo course as described above. Both devices must reach the same CodeLens deployment and database. Separate localhost installations have separate data.
 
-1. Sign in as `student-a`, open **Word frequency — submission practice**, choose a language and save a draft. Sign into the same account in a fresh browser session and submit the restored source. Repeat as `student-b`.
+1. Sign in as `student-a`, open **Palindrome checker**, choose a language and save a draft. Sign into the same account in a fresh browser session and submit the restored source. Repeat as `student-b`.
 2. Open a peer submission, choose a line number or **Add line comment**, and enter a summary. Wait for the saved confirmation, reopen the review, and submit. The author can read the numbered excerpt in **Feedback inbox**.
 3. Sign in as `prof` and open the assignment to inspect feedback coverage. For grading, create an assignment with a rubric. Saving grades is private. Publishing makes the scored criteria visible to the author.

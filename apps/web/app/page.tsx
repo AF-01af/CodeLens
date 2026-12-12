@@ -28,6 +28,10 @@ export async function generateMetadata() {
 
 export const dynamic = "force-dynamic";
 
+const activityDate = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York",
+});
+
 export default async function Home() {
   const userId = await sessionUserId();
   if (!userId) return <Landing/>;
@@ -125,7 +129,7 @@ export default async function Home() {
         })}{!professor && !!required && <p>{completed} of {required} required peer reviews completed across your courses.</p>}
       </section>
       <section className="panel desk-queue activity-list"><h2>Recent activity</h2>{activity.length ? <ul>{activity.map((entry,i) =>
-        <li key={i}><a href={"/?assignment="+encodeURIComponent(entry.assignment.id)+"#assignments"}><div><small>{entry.label}</small><strong>{entry.assignment.title}</strong></div><time dateTime={entry.date}>{entry.date.slice(0,10)}</time></a></li>)}</ul> : <p>Submissions and feedback will appear here.</p>}</section>
+        <li key={i}><a href={"/?assignment="+encodeURIComponent(entry.assignment.id)+"#assignments"}><div><small>{entry.label}</small><strong>{entry.assignment.title}</strong></div><time dateTime={entry.date}>{activityDate.format(new Date(entry.date))}</time></a></li>)}</ul> : <p>Submissions and feedback will appear here.</p>}</section>
     </div>}
     grades={<GradesList rows={content} courses={courses} professor={professor}/>}
     courses={<div className="workspace-tools"><CourseManager rosters={Object.fromEntries(rosters)} key="courses" courses={courses} professor={professor}/>
