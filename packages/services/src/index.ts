@@ -11,3 +11,4 @@ export {
   MAX_ATTACHMENT_BYTES,
 } from "./storage";
 export { stagePayload, onStage } from "./notify";
+export { requestReviewAssistance, AssistantError } from "./review-assistant";

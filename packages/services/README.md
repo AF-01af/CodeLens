@@ -66,3 +66,10 @@ A new external service (email, SMS, AI API) gets a new file in `src/` and a
 re-export in `src/index.ts`. Keep the adapter pattern: the file wraps the
 external SDK, exposes a clean async interface, and the rest of the codebase
 never imports the SDK directly.
+## Review assistant
+
+`requestReviewAssistance` in `src/review-assistant.ts` wraps the classroom generate/code
+stations (OpenAI-compatible HTTP) or the existing Gemini configuration. It receives
+only scoped source and a question; it does no database queries or code execution.
+Classroom credentials use `CLASSROOM_AI_URL` and `CLASSROOM_AI_KEY` on the
+server; optionally `CLASSROOM_AI_CODE_KEY` selects the code station. See `docs/specs/review/ai-hints.md` for access rules and limits.

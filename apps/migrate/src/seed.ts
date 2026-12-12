@@ -1,14 +1,18 @@
-// Seed script: creates the demo user and starter data.
-// Safe to re-run once the data model exists.
-// Run via: pnpm db:seed
-
+// Local demo setup. Run pnpm db:seed while pnpm dev is running.
 import { prisma } from "@project/db";
+import { seedDemoData } from "./demo-data";
 
 async function main() {
-  console.log("seed: no data model yet — nothing to do");
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Demo accounts must not be seeded in production.");
+  }
+  await seedDemoData();
+  console.log("Demo ready. Open CodeLens and follow the student and professor walkthrough in README.md.");
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

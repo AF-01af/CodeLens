@@ -1,16 +1,24 @@
-// Dev identity stub: reads the current user from request headers, env var,
-// or a fallback. Deliberately naive — replaced with real auth in Week 8.
+// The browser session cookie is the normal identity source. x-user-id remains
+// available for local API development and integration walkthroughs.
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { readSessionToken } from "./session";
 
-const FALLBACK = "demo-user";
+export class AuthenticationError extends Error {
+  constructor() { super("Log in to continue."); }
+}
+
+// Paid AI requests require a signed session, even in local development.
+export async function sessionUserId(): Promise<string | null> {
+  return readSessionToken((await cookies()).get("codelens-user-id")?.value);
+}
 
 export async function currentUserId(): Promise<string> {
-  if (process.env.NODE_ENV === "production" && !process.env.ALLOW_DEV_IDENTITY) {
-    throw new Error(
-      "Dev identity stub is disabled in production. (Week 8 replaces this with real auth.)"
-    );
-  }
   const h = await headers();
-  return h.get("x-user-id") ?? process.env.DEV_USER_ID ?? FALLBACK;
+  const cookieStore = await cookies();
+  const cookie = cookieStore.get("codelens-user-id")?.value;
+  const id = readSessionToken(cookie) ?? (process.env.NODE_ENV !== "production" ?
+    (h.get("x-user-id") ?? process.env.DEV_USER_ID) : null);
+  if (!id) throw new AuthenticationError();
+  return id;
 }

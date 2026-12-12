@@ -1,0 +1,6 @@
+ALTER TABLE "Review" ADD COLUMN "readAt" TIMESTAMP(3);
+CREATE TABLE "ReleasedReview" (
+  id TEXT PRIMARY KEY, "reviewerId" TEXT NOT NULL REFERENCES "User"(id),
+  "submissionId" TEXT NOT NULL REFERENCES "Submission"(id), content TEXT NOT NULL,
+  comments JSONB NOT NULL, "releasedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
