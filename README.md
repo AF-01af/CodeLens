@@ -2,7 +2,7 @@
 
 A peer code review platform for computer science courses: students submit code and review each other's work, with optional AI hints for reviewers, while professors keep control of assignments and grades.
 
-**Live:** not deployed yet (target: Azure Container Apps, see [deploy spec](docs/specs/deploy.md))
+**Live:** https://codelens-five-lyart.vercel.app (deployed on Vercel with a Neon Postgres database). To run it locally, use `pnpm demo` (see [Present the demo](#present-the-demo)).
 
 ## What it does
 
