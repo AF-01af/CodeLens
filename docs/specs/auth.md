@@ -41,6 +41,6 @@ app's feature epic executes it against this contract.
 
 Signed sessions carry an eight-hour expiration checked by the server. Sessions created before the expiration field was introduced require a fresh login. The demo identity switch is opt-in in development and unavailable in production.
 
-Sign-up offers a student or an instructor account. An instructor account needs the invite code in `INSTRUCTOR_INVITE_CODE`, and the server checks it before creating the user, so changing the form or calling the API directly grants nothing. A wrong or missing code is 403 `INVALID_INVITE`. When the variable is unset or shorter than 16 characters, instructor sign-up is closed with 403 `INSTRUCTOR_SIGNUP_DISABLED`. Changing the code stops new instructor sign-ups with the old one and leaves existing accounts alone. The interface says "instructor"; the stored role is still `PROFESSOR`.
+Sign-up offers a student or an instructor account, and anyone can choose either. The role is not verified. An instructor can only see, manage and grade courses they created; another instructor's course, assignment or submission is 404. Sign-up accepts `accountType` `student` or `instructor` and ignores any other role field. The interface says "instructor"; the stored role is still `PROFESSOR`.
 
 Registration requires a password of 8–128 characters. Sign-in verifies the exact password against its stored hash.
