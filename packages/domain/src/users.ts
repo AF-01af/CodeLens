@@ -19,6 +19,6 @@ export async function requireViewer(userId: string): Promise<Viewer> {
 
 export function requireRole(viewer: Viewer, role: UserRole): void {
   if (viewer.role !== role) {
-    throw new DomainError(403, "FORBIDDEN_ROLE", `Only a ${role} can do this`);
+    throw new DomainError(403, "FORBIDDEN_ROLE", role === "PROFESSOR" ? "Only instructors can do this." : "Only students can do this.");
   }
 }

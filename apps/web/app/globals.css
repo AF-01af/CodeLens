@@ -391,7 +391,54 @@ body {background:var(--paper);color:var(--ink)}
 .text-green-700 {color:var(--muted)}
 }
 
-.theme-toolbar {display:flex;justify-content:flex-end;padding:.5rem clamp(1rem,3vw,2.5rem);background:var(--paper);border-bottom:1px solid var(--line)}
 .theme-switch {display:inline-flex;gap:.15rem;padding:.16rem;background:var(--surface);border:1px solid var(--line);border-radius:2rem}
-.theme-switch button {display:inline-flex;align-items:center;gap:.35rem;min-height:2rem;padding:.25rem .85rem;border-radius:2rem;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer}
+.theme-switch button {display:grid;place-items:center;width:2rem;height:1.75rem;border-radius:2rem;color:var(--muted);cursor:pointer}
 .theme-switch button[aria-pressed=true] {background:var(--ink);color:var(--surface)}
+.masthead-row {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+
+/* Sidebar controls */
+.sidebar-head {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.sidebar-toggle {display:none;place-items:center;flex:none;width:1.75rem;height:1.75rem;border-radius:.45rem;color:#dae6db;cursor:pointer}
+.sidebar-toggle:hover {background:#315747;color:white}
+.studio-sidebar .theme-switch {background:#12322880;border-color:#416151}
+.studio-sidebar .theme-switch button {width:2rem;margin:0;color:#dae6db}
+.studio-sidebar .theme-switch button[aria-pressed=true] {background:#d8ef98;color:#193e32}
+.studio-sidebar :is(button,a):focus-visible {outline-color:#d8ef98}
+.logout-button {display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
+.account-name {min-width:0;overflow-wrap:anywhere}
+@media(max-width:63.99rem){.studio-account {flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:47.99rem){.studio-account {flex-wrap:nowrap}.logout-button {padding:.5rem}:is(.account-name,.logout-button span) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(min-width:64rem){
+.studio-sidebar {flex-wrap:nowrap}
+.studio-sidebar .brand {padding:0}
+.sidebar-head {gap:.25rem}
+.sidebar-toggle {display:grid}
+.studio-account .account-name {flex:1}
+.studio-account .theme-switch {width:100%;justify-content:space-between}
+.studio-sidebar .theme-switch button {flex:1}
+html[data-compact=true] .sidebar-head {flex-direction:column}
+html[data-compact=true] .studio-sidebar .brand {gap:0}
+html[data-compact=true] .studio-account {flex-direction:column;align-items:center}
+html[data-compact=true] :is(.account-name,.logout-button span) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+html[data-compact=true] .studio-account .theme-switch {flex-direction:column;width:auto;border-radius:1.2rem}
+html[data-compact=true] .studio-account .theme-switch button {flex:none}
+}
+
+/* Notifications bell */
+.notices summary {position:relative;display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:50%;list-style:none;color:var(--ink)}
+.notices summary::-webkit-details-marker {display:none}
+.notices summary:hover,.notices[open] summary {background:var(--soft)}
+.notices summary b {position:absolute;top:-.1rem;right:-.2rem;min-width:1.1rem;margin:0;padding:0 .25rem;border-radius:1rem;background:#a43330;color:white;font-size:.66rem;line-height:1.1rem;text-align:center}
+.desk-controls .notices>div {top:2.6rem;right:0}
+.notices li {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.notices li button {flex:none}
+
+/* Sign-up account type, form errors and matching section headings */
+.account-type legend {font-size:.86rem;font-weight:600;margin-bottom:.25rem}
+.account-type>div {display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.account-type label {display:flex;align-items:center;gap:.5rem;padding:.55rem .75rem;border:1px solid var(--line);border-radius:.4rem;cursor:pointer}
+.account-type label:has(:checked) {border-color:var(--accent);background:var(--soft)}
+.login-form .account-type input {width:auto;accent-color:var(--accent)}
+.form-error {color:#a43330;font-size:.875rem;font-weight:600}
+html[data-theme=dark] .form-error {color:#ffa6a0}
+.course-progress h2,.assignment-list h2 {font:500 1.6rem/1.2 Georgia,serif;letter-spacing:-.045em}

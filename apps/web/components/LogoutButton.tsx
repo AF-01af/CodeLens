@@ -21,7 +21,9 @@ export function LogoutButton() {
     }
   }
   return <>
-    <button onClick={logout} disabled={busy} className="rounded border border-neutral-300 px-3 py-2 text-sm">{busy ? "Logging out…" : "Log out"}</button>
+    <button onClick={logout} disabled={busy} title="Log out" className="logout-button rounded border border-neutral-300 px-3 py-2 text-sm">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h9"/></svg>
+      <span>{busy ? "Logging out…" : "Log out"}</span></button>
     {failed && <small role="alert">Couldn’t log out. Please retry.</small>}
   </>;
 }
