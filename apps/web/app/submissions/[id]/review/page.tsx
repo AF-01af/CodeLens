@@ -2,6 +2,7 @@ import { AuthenticationError, currentUserId } from "@project/auth";
 import { redirect } from "next/navigation";
 import { DomainError, getAssignment, getSubmission, listReviews } from "@project/domain";
 import { ReviewWorkspace } from "@/components/ReviewWorkspace";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { AiHintPanel } from "@/components/AiHintPanel";
 
 export const metadata = { title: "Peer review", robots: { index: false, follow: false } };
@@ -53,9 +54,9 @@ export default async function ReviewPage({
   return (
     <main className="workspace-content review-desk space-y-6">
       <header className="review-masthead">
-        <a href={assignment ? "/?assignment=" + encodeURIComponent(assignment.id) + "#assignments" : "/#assignments"} className="text-sm text-indigo-700 underline">
+        <div className="masthead-row"><a href={assignment ? "/?assignment=" + encodeURIComponent(assignment.id) + "#assignments" : "/#assignments"} className="text-sm text-indigo-700 underline">
           ← Assignments
-        </a>
+        </a><ThemeSwitcher/></div>
         <h1 className="desk-title">{assignment?.title ?? "Review submission"}</h1>
         {assignment && (
           <p className="mt-1 text-sm text-neutral-600">Anonymous peer review · Due <time dateTime={assignment.reviewDueDate}>{new Date(assignment.reviewDueDate).toUTCString()}</time></p>

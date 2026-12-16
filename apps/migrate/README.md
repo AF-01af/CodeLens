@@ -44,6 +44,7 @@ sample assignment deadlines (seven days to submit and fourteen days to review);
 it preserves existing course join codes, submission edits, reviews and grades.
 The overdue example stays overdue. Other accounts and assignments are untouched.
 Already-submitted reviews remain locked; rerunning is not a review reset.
+A hosted database needs `DEMO_PASSWORD` (12 to 128 characters), which replaces `123` for every demo account.
 Production mode rejects demo seeding. `src/demo-data.ts` owns the demo fixtures.
 If a demo username was registered separately, the seed reuses that account and
 sets its demo password, preserving its ID and email. Enrollment and sample

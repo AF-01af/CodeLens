@@ -12,25 +12,36 @@ const rubric = [
   { label: "Readability", description: "Uses clear names and simple control flow.", max: 4 },
 ];
 
-export async function seedDemoData() {
+// A hosted database is reachable by anyone with the site link, so its demo
+// accounts need a real password. Local demos keep the short one.
+function demoPassword(): string {
+  if (process.env.NODE_ENV === "production") throw new Error("Demo accounts must not be seeded in production mode.");
+  const password = process.env.DEMO_PASSWORD ?? "";
   const host = process.env.DATABASE_URL && new URL(process.env.DATABASE_URL).hostname;
-  if (process.env.NODE_ENV === "production" || (host && !["localhost", "127.0.0.1", "[::1]"].includes(host))) {
-    throw new Error("Seed the demo only in a local development database.");
+  const local = !host || ["localhost", "127.0.0.1", "[::1]"].includes(host);
+  if (local && !password) return "123";
+  if (password.length < 12 || password.length > 128) {
+    throw new Error("Set DEMO_PASSWORD (12 to 128 characters) to seed demo accounts on a hosted database.");
   }
+  return password;
+}
+
+export async function seedDemoData() {
+  const password = demoPassword();
   const now = Date.now();
   const when = (offset: number) => new Date(now + day * offset);
   const users = [
-    { id: professorId, username: "prof", name: "Professor", email: "professor@codelens.dev", role: "PROFESSOR" },
+    { id: professorId, username: "prof", name: "Demo Instructor", email: "professor@codelens.dev", role: "PROFESSOR" },
     ...studentNames.map((id,i) => ({ id, username: id, name: "Student " + ["A","B","C"][i], email: id + "@codelens.dev", role: "STUDENT" })),
   ];
-  const passwordHash = hashPassword("123");
+  const passwordHash = hashPassword(password);
   await prisma.$transaction(async tx => {
     const studentIds: string[] = [];
     for (const user of users) {
       const collision = await tx.user.findFirst({ where: { OR: [{ username: user.username }, { id: user.id }, { email: user.email }],
         NOT: { id: user.id, email: user.email, role: user.role } } });
       if (collision && user.role === "STUDENT" && collision.role === "STUDENT" && collision.username === user.username && collision.passwordHash &&
-          verifyPassword("123", collision.passwordHash) &&
+          verifyPassword(password, collision.passwordHash) &&
           await tx.courseEnrollment.findFirst({ where: { studentId: collision.id, courseId: fundamentals, course: { professorId } } })) {
         // The previous local seed enrolled some demo logins under their original registration ID.
         // Preserve the linked account's password, profile and ownership of its work.
@@ -133,5 +144,5 @@ export async function seedDemoData() {
     }
     if (cartB) await tx.grade.upsert({ where: { submissionId: cartB }, update: {}, create: {
       submissionId: cartB, professorId, scores: [3,null], finalScore: 3, feedback: "Check how the function handles multiple quantities." } });
-  }, { timeout: 30_000 });
+  }, { maxWait: 20_000, timeout: 120_000 });
 }

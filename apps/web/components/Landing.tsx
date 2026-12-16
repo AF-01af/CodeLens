@@ -1,6 +1,8 @@
+import { ThemeSwitcher } from "./ThemeSwitcher";
+
 export function Landing() {
   return <main className="landing">
-    <header><a className="brand" href="/"><span aria-hidden="true">⌘</span> CodeLens</a><nav aria-label="Public navigation"><a href="#workflow">How it works</a><a className="control" href="/login">Sign in</a></nav></header>
+    <header><a className="brand" href="/"><span aria-hidden="true">⌘</span> CodeLens</a><nav aria-label="Public navigation"><a href="#workflow">How it works</a><ThemeSwitcher/><a className="control" href="/login">Sign in</a></nav></header>
     <section className="landing-hero"><div><h1>Better code starts with better feedback.</h1>
       <p>A classroom workspace for submitting code, reviewing a classmate’s reasoning, and showing what changed after feedback.</p>
       <a className="public-cta" href="/login?mode=register">Create an account <span aria-hidden="true">→</span></a></div>

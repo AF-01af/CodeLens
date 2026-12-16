@@ -7,7 +7,7 @@ async function main() {
     throw new Error("Demo accounts must not be seeded in production.");
   }
   await seedDemoData();
-  console.log("Demo ready. Open CodeLens and follow the student and professor walkthrough in README.md.");
+  console.log("Demo ready. Open CodeLens and follow the student and instructor walkthrough in README.md.");
 }
 
 main()

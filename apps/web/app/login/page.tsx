@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/AuthForm";
 
 import { LensArtwork } from "@/components/LensArtwork";
 
-export const metadata = { title: "Log in or create a student account", description: "Join your CodeLens classroom to submit code, review a classmate’s work and receive line-by-line feedback." };
+export const metadata = { title: "Log in or create an account", description: "Join your CodeLens classroom to submit code, review a classmate’s work and receive line-by-line feedback." };
 
 export const dynamic = "force-dynamic";
 

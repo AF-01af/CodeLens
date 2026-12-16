@@ -1,12 +1,12 @@
 # CodeLens
 
-A peer code review platform for computer science courses: students submit code and review each other's work, with optional AI hints for reviewers, while professors keep control of assignments and grades.
+A peer code review platform for computer science courses: students submit code and review each other's work, with optional AI hints for reviewers, while instructors keep control of assignments and grades.
 
 **Live:** https://codelens-five-lyart.vercel.app (deployed on Vercel with a Neon Postgres database). To run it locally, use `pnpm demo` (see [Present the demo](#present-the-demo)).
 
 ## What it does
 
-Professors create courses, publish assignments, allocate peer reviews, check participation, export CSVs, and grade against a rubric. Students join with a code, save drafts, submit code, review classmates anonymously, and revise after feedback. Original code stays attached to its line comments. Optional AI hints are requested explicitly by the reviewer.
+Instructors create courses, publish assignments, allocate peer reviews, check participation, export CSVs, and grade against a rubric. Students join with a code, save drafts, submit code, review classmates anonymously, and revise after feedback. Original code stays attached to its line comments. Optional AI hints are requested explicitly by the reviewer.
 
 ## Tech stack
 

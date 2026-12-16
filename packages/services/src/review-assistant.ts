@@ -16,8 +16,8 @@ const MAX_OUTPUT = 6_000;
 
 function providerError(status: number): AssistantError {
   if (status === 429) return new AssistantError(429, "AI_RATE_LIMIT", "The team is making requests too quickly. Wait 10 seconds and try again.");
-  if (status === 402) return new AssistantError(503, "AI_BUDGET_EXHAUSTED", "The team's AI budget is used up. Contact your professor.");
-  if (status === 401 || status === 403) return new AssistantError(503, "AI_CONFIGURATION", "The server's AI credentials need attention. Contact your professor.");
+  if (status === 402) return new AssistantError(503, "AI_BUDGET_EXHAUSTED", "The team's AI budget is used up. Contact your instructor.");
+  if (status === 401 || status === 403) return new AssistantError(503, "AI_CONFIGURATION", "The server's AI credentials need attention. Contact your instructor.");
   return new AssistantError(503, "AI_UNAVAILABLE", "The assistant is temporarily unavailable. Try again later.");
 }
 
@@ -102,7 +102,7 @@ export async function requestReviewAssistance(input: { code: string; question: s
     return { stream: classroomTextStream(response.body), excerptOnly: input.code.length > MAX_CODE };
   }
   const geminiKey = process.env.GEMINI_API_KEY;
-  if (!geminiKey) throw new AssistantError(503, "AI_UNAVAILABLE", "The assistant is not configured. Ask your professor to set up the server's AI credentials.");
+  if (!geminiKey) throw new AssistantError(503, "AI_UNAVAILABLE", "The assistant is not configured. Ask your instructor to set up the server's AI credentials.");
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
     method: "POST", redirect: "error", signal,
     headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
