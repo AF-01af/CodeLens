@@ -120,7 +120,7 @@ export default async function Home() {
       </section><section key="courses" className="panel desk-courses"><h2 key="heading">Your courses</h2>{courses.slice(0,4).map(course=><a key={course.id} href={"/?course=" + encodeURIComponent(course.id) + "#assignments"}><span aria-hidden="true">⌑</span>{course.name}</a>)}
         {!courses.length && <a key="empty" href="#courses">{professor?"Create a course":"Join a course"} →</a>}</section></div>
       <section className="panel course-progress"><h2>Course progress</h2>
-        {!courses.length && <p>Course progress appears after enrollment.</p>}
+        {!courses.length && <p>{professor ? "Progress appears after you create a course." : "Progress appears after you join a course."}</p>}
         {courses.map(course => {
           const items = content.filter(r => r.assignment.courseId === course.id);
           const done = items.reduce((sum,r) => sum + (professor ? r.submissions.length : Number(!!r.ownSubmission)),0);
@@ -134,8 +134,8 @@ export default async function Home() {
     grades={<GradesList rows={content} courses={courses} professor={professor}/>}
     courses={<div className="workspace-tools"><CourseManager rosters={Object.fromEntries(rosters)} key="courses" courses={courses} professor={professor}/>
       {professor && courses.length>0 && <details key="creation" className="create-sheet"><summary>Create assignment</summary><CreateAssignmentForm courses={courses}/></details>}</div>}
-    assignments={<AssignmentSection assignments={content} professor={professor} runnerAvailable={Boolean(process.env.JUDGE0_URL)} initialNow={Date.now()}/>}
-    feedback={!professor && <FeedbackInbox groups={content.flatMap(row => row.receivedReviews.length && row.ownSubmission ? [{
+    assignments={<AssignmentSection hasCourses={courses.length > 0} assignments={content} professor={professor} runnerAvailable={Boolean(process.env.JUDGE0_URL)} initialNow={Date.now()}/>}
+    feedback={!professor && <FeedbackInbox hasCourses={courses.length > 0} groups={content.flatMap(row => row.receivedReviews.length && row.ownSubmission ? [{
       title: row.assignment.title, course: courses.find(c => c.id === row.assignment.courseId)?.name ?? "", code: row.ownSubmission.code, reviews: row.receivedReviews,
     }] : [])}/>}
   />;

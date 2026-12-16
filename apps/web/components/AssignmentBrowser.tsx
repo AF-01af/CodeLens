@@ -37,10 +37,12 @@ type AssignmentData = {
 export function AssignmentBrowser({
   assignments,
   professor,
+  hasCourses,
   initialNow, runnerAvailable,
 }: {
   assignments: AssignmentData[];
   professor: boolean;
+  hasCourses: boolean;
   initialNow: number; runnerAvailable: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -110,9 +112,10 @@ export function AssignmentBrowser({
         </div>}
         {assignments.length === 0 ? (
           <p className="mt-4 rounded bg-neutral-50 p-3 text-sm text-neutral-600">
-            {professor
-              ? "Create an assignment to start collecting submissions."
-              : "There are no assignments yet. Check back after your professor posts one."}
+            {!hasCourses
+              ? professor ? "Assignments belong to a course, so create one first. " : "Join a course to see its assignments. "
+              : professor ? "You haven’t posted an assignment yet. " : "There are no assignments yet. Check back after your instructor posts one."}
+            {(professor || !hasCourses) && <a className="underline" href="#courses">{hasCourses ? "Create an assignment" : professor ? "Create a course" : "Join a course"} →</a>}
           </p>
         ) : (
           <ul className="mt-4 space-y-2">

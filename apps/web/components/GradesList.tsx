@@ -6,7 +6,8 @@ type Rows = ComponentProps<typeof AssignmentBrowser>["assignments"];
 type Courses = Awaited<ReturnType<typeof listCourses>>;
 
 export function GradesList({ rows, courses, professor }: { rows: Rows; courses: Courses; professor: boolean }) {
-  if (!rows.length) return <p className="panel">No assignments yet.</p>;
+  if (!rows.length) return <p className="panel">{courses.length ? "Nothing to show yet. Grades appear here once a course has assignments."
+    : <>{professor ? "Create a course to start grading. " : "Join a course to see your grades. "}<a className="underline" href="#courses">{professor ? "Create a course" : "Join a course"} →</a></>}</p>;
   return <div className="space-y-4">{rows.map(({ assignment, submissions, ownSubmission, published }) => {
     const max = assignment.rubric.reduce((sum, c) => sum + c.max, 0);
     const link = "/?assignment=" + encodeURIComponent(assignment.id) + "#assignments";

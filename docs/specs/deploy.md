@@ -8,7 +8,8 @@ Shipping is a merge, not a ritual performed by someone who remembers the steps.
 ## Production prerequisites
 
 - Set `DATABASE_URL` for the production PostgreSQL database and apply the existing migrations with `pnpm db:migrate` before serving requests.
-- Set a strong random `AUTH_SECRET` shared by all web replicas. Serve the app over HTTPS for the secure session cookie. Keep developer identity disabled and reserve demo seeding for local databases. The sign-in page displays demo credentials only in development.
+- Set a strong random `AUTH_SECRET` shared by all web replicas. Serve the app over HTTPS for the secure session cookie. Keep developer identity disabled. Seeding demo accounts on a hosted database requires `DEMO_PASSWORD` (12 to 128 characters); without it the seed refuses to run there. Run it from a development machine, share the password privately, and rerun it to refresh the demo deadlines or change the password. The sign-in page displays demo credentials only in development.
+- Set `INSTRUCTOR_INVITE_CODE` (16+ characters, e.g. `openssl rand -hex 16`) so instructors can sign up. Share it only with instructors.
 - Configure `GEMINI_API_KEY` only when offering optional AI hints.
 - The repository’s CI checks the production build. The GHCR image workflow, Azure revision provisioning, and traffic promotion described below still need deployment setup.
 
